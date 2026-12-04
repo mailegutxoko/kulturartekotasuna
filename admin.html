@@ -1,0 +1,241 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex,nofollow">
+<title>Administración · Kulturartekotasuna</title>
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:wght@600;800&family=Figtree:wght@400;600;700&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="styles.css">
+</head>
+<body>
+<header>
+  <div class="brand"><span class="mark"><i></i><i></i><i></i><i></i></span><span>Administración</span></div>
+  <div class="userbox hide" id="userbox"><span id="who"></span><button class="btn ghost sm" id="logout">Cerrar sesión</button></div>
+</header>
+
+<main>
+  <!-- LOGIN -->
+  <section class="login" id="login">
+    <span class="mark"><i></i><i></i><i></i><i></i></span>
+    <h1>Panel de administración</h1>
+    <p class="muted">Accede con tu cuenta de Google autorizada.</p>
+    <button class="btn" id="loginBtn" style="padding:14px 28px;font-size:1.05rem">Iniciar sesión con Google</button>
+    <p class="err" id="loginErr"></p>
+  </section>
+
+  <!-- PANEL -->
+  <section id="panel" class="hide">
+    <div class="tabs">
+      <button class="btn" id="tabA">Asociaciones</button>
+      <button class="btn off" id="tabM">Materiales</button>
+    </div>
+    <div class="bar">
+      <h2 id="listTitle"></h2>
+      <div class="acts"><button class="btn ghost" id="seedBtn">Cargar datos de ejemplo</button><button class="btn" id="addBtn">+ Añadir</button></div>
+    </div>
+    <input type="search" id="q" placeholder="Filtrar la lista..." style="margin-bottom:14px">
+    <div id="list"></div>
+  </section>
+</main>
+
+<dialog id="formDlg" class="wide"></dialog>
+<dialog id="delDlg" class="banner"></dialog>
+<div class="toast hide" id="toast"></div>
+
+<script type="module">
+import {initializeApp} from "https://www.gstatic.com/firebasejs/10.12.2/firebase-app.js";
+import {getAuth,GoogleAuthProvider,signInWithPopup,signOut,onAuthStateChanged} from "https://www.gstatic.com/firebasejs/10.12.2/firebase-auth.js";
+import {getFirestore,collection,getDocs,addDoc,setDoc,doc,deleteDoc,writeBatch,serverTimestamp} from "https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js";
+
+/* ===== PEGA AQUÍ LA MISMA CONFIGURACIÓN DE FIREBASE QUE EN index.html ===== */
+const firebaseConfig={
+  apiKey:"TU_API_KEY",
+  authDomain:"TU_PROYECTO.firebaseapp.com",
+  projectId:"TU_PROYECTO",
+  appId:"TU_APP_ID"
+};
+const ADMIN_EMAIL="j.borrego@irakasle.eus";   // debe coincidir con firestore.rules
+
+const app=initializeApp(firebaseConfig),auth=getAuth(app),db=getFirestore(app);
+const $=s=>document.querySelector(s);
+const esc=s=>String(s??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+const AMBITS=[[1,"Formación de la comunidad"],[2,"Equidad y participación"],[3,"Incidentes racistas"],[4,"Cultura escolar y currículum"],[5,"Institucionalización y sostenibilidad"]];
+
+/* ===== Esquemas: definen formulario y lista de cada colección ===== */
+const SCHEMA={
+ asociaciones:{title:"Asociaciones",single:"asociación",
+  name:x=>x.nombre,sub:x=>(x.desc_es||x.desc_eu||""),
+  fields:[
+   {k:"nombre",l:"Nombre",t:"text",req:1},
+   {k:"logo",l:"Logo",t:"text",h:"Emoji (🌳) o URL de una imagen (https://...)."},
+   {k:"color",l:"Color del logo (si usas emoji)",t:"color",d:"#2b2d8f"},
+   {k:"ficticia",l:"Es una asociación ficticia (de ejemplo)",t:"check"},
+   {k:"desc_eu",l:"Descripción (euskera)",t:"area"},
+   {k:"desc_es",l:"Descripción (castellano)",t:"area"},
+   {k:"email",l:"Email de contacto",t:"email"},
+   {k:"telefono",l:"Teléfono",t:"text"},
+   {k:"web",l:"Sitio web",t:"url"},
+   {k:"ambitos",l:"Ámbitos que trabaja",t:"ambits"},
+   {k:"culturas",l:"Culturas en las que está especializada",t:"tags",h:"Separadas por comas: Amazigh, Latinoamérica, Gitana..."}
+  ]},
+ materiales:{title:"Materiales",single:"material",
+  name:x=>x.nombre_eu||x.nombre_es,sub:x=>x.nombre_es&&x.nombre_eu?x.nombre_es:(x.resumen_es||""),
+  fields:[
+   {k:"nombre_eu",l:"Nombre (euskera)",t:"text",req:1},
+   {k:"nombre_es",l:"Nombre (castellano)",t:"text"},
+   {k:"url",l:"Enlace al material",t:"url",req:1},
+   {k:"ambitos",l:"Ámbitos",t:"ambits"},
+   {k:"culturas",l:"Culturas que trabaja",t:"tags",h:"Separadas por comas. Déjalo vacío si es para todas las culturas."},
+   {k:"resumen_eu",l:"Resumen (euskera)",t:"area"},
+   {k:"resumen_es",l:"Resumen (castellano)",t:"area"}
+  ]}
+};
+
+/* ===== Datos de ejemplo (botón "Cargar datos de ejemplo") ===== */
+const B="https://sites.google.com/irakasle.eus/kulturartekotasuna-hezkuntzan/kulturartekotasuna/";
+const SEED={
+ materiales:[
+  ["Arrazakeriaren aurkako hezkuntza · 5-7 urte","Educación antirracista · 5-7 años",B+"arrazakeriaen-aurkako-hezkuntza/5-7-urte",[4],"Lehen Hezkuntzako lehen zikloko jarduerak.","Actividades para el primer ciclo de Primaria."],
+  ["Arrazakeriaren aurkako hezkuntza · 7-11 urte","Educación antirracista · 7-11 años",B+"arrazakeriaen-aurkako-hezkuntza/7-11-urte",[4],"Lehen Hezkuntzako 2. eta 3. zikloetarako baliabideak.","Recursos para los ciclos 2.º y 3.º de Primaria."],
+  ["Arrazakeriaren aurkako hezkuntza · 11-14 urte","Educación antirracista · 11-14 años",B+"arrazakeriaen-aurkako-hezkuntza/11-14-urte",[4],"DBHko lehen zikloko jarduerak eta baliabideak.","Actividades y recursos para el primer ciclo de ESO."],
+  ["Arrazakeriaren aurkako hezkuntza · 14-17 urte","Educación antirracista · 14-17 años",B+"arrazakeriaen-aurkako-hezkuntza/14-17-urte",[4],"DBHko bigarren zikloko eta Batxilergoko baliabideak.","Recursos para segundo ciclo de ESO y Bachillerato."],
+  ["Jarduera Bankua","Banco de actividades",B+"jarduera-bankua",[4],"Gelan erabiltzeko jarduera-bilduma.","Colección de actividades para el aula."],
+  ["Irakasle Autoebaluazioa","Autoevaluación del profesorado",B+"autoebaluazioa",[1,5],"Irakasleek beren praktika aztertzeko tresna.","Herramienta para que el profesorado revise su práctica."],
+  ["Protokolo Antiarrazista","Protocolo antirracista",B+"protokoloa",[3,5],"Gertaera arrazistak prebenitzeko eta kudeatzeko jarraibideak.","Pautas para prevenir y gestionar incidentes racistas."],
+  ["Familientzat","Para familias",B+"familiak",[2],"Familien parte-hartzea sustatzeko baliabideak.","Recursos para fomentar la participación de las familias."],
+  ["Munduko Erreferenteak","Referentes del mundo",B+"munduan",[4],"Munduko kulturetako erreferenteak curriculumean txertatzeko.","Referentes de culturas del mundo para el currículum."],
+  ["Ongi Etorri Eskolara proiektua","Proyecto Ongi Etorri Eskolara","https://www.ongietorrieskolara.org/",[2,1],"Ikasle eta irakasleentzako baliabide-bankua.","Banco de recursos para alumnado y profesorado."],
+  ["Multimedia galeria","Galería multimedia",B+"multimedia-galeria",[4],"Liburu-gomendioak eta filmografia fitxa pedagogikoekin.","Recomendaciones de libros y filmografía con fichas pedagógicas."],
+  ["Teoria eta hausnarketa","Teoría y reflexión",B+"teoria-eta-hausnarketa",[1],"Kulturartekotasuna eta inklusioa sakontzeko.","Profundización en interculturalidad e inclusión."],
+  ["Esperientzia arrakastatsuak","Experiencias exitosas",B+"esperientzia-arrakastatsuak",[5,1],"Kulturartekotasuna ondo lantzen duten ikastetxeak.","Experiencias de centros que trabajan bien la interculturalidad."]
+ ].map(r=>({nombre_eu:r[0],nombre_es:r[1],url:r[2],ambitos:r[3],culturas:[],resumen_eu:r[4],resumen_es:r[5]})),
+ asociaciones:[
+  ["Amalur Elkartea","🌳","#0f766e",[1,2],["Amazigh","Saharaz hegoaldeko Afrika"],"Familia migratuen eta ikastetxeen arteko zubi-lana.","Puente entre familias migrantes y centros educativos."],
+  ["Zubiak Kulturartean","🌉","#c2410c",[4,5],["Latinoamerika"],"Latinoamerikako kulturak curriculumean txertatzeko prestakuntza.","Formación para incorporar culturas latinoamericanas al currículum."],
+  ["Hitzak Antirrazista","💬","#7c3aed",[3],[],"Gertaera arrazistak detektatzeko eta erantzuteko tailerrak.","Talleres para detectar y responder a incidentes racistas."],
+  ["Romano Bidea","🪗","#b45309",[2,4],["Erromaniak"],"Herri ijitoaren historia eta kultura eskoletara hurbiltzen ditu.","Acerca la historia y cultura del pueblo gitano a las aulas."],
+  ["Asia Hurbil","🏮","#be123c",[1,4],["Asia"],"Asiako kulturei buruzko material didaktikoak.","Materiales didácticos sobre culturas asiáticas."],
+  ["Sustraiak Iraunkor","🧭","#1d4ed8",[5,2],[],"Kulturartekotasuna plan estrategikoan iraunkor bihurtzen laguntzen die ikastetxeei.","Ayuda a los centros a institucionalizar la interculturalidad."]
+ ].map((r,i)=>({nombre:r[0],logo:r[1],color:r[2],ficticia:true,ambitos:r[3],culturas:r[4],desc_eu:r[5],desc_es:r[6],email:`contacto${i+1}@example.org`,telefono:"600 000 00"+(i+1),web:"https://example.org"}))
+};
+
+/* ===== Estado ===== */
+let cur="asociaciones",items=[];
+
+/* ===== Autenticación ===== */
+$("#loginBtn").onclick=async()=>{
+  $("#loginErr").textContent="";
+  try{await signInWithPopup(auth,new GoogleAuthProvider())}
+  catch(e){if(e.code!=="auth/popup-closed-by-user")$("#loginErr").textContent="No se pudo iniciar sesión: "+e.code}
+};
+$("#logout").onclick=()=>signOut(auth);
+onAuthStateChanged(auth,async u=>{
+  const ok=u&&u.email===ADMIN_EMAIL&&u.emailVerified;
+  if(u&&!ok){await signOut(auth);$("#loginErr").textContent="Esta cuenta ("+u.email+") no tiene acceso al panel.";return}
+  $("#login").classList.toggle("hide",!!ok);
+  $("#panel").classList.toggle("hide",!ok);
+  $("#userbox").classList.toggle("hide",!ok);
+  if(ok){$("#who").textContent=u.email;go("asociaciones")}
+});
+
+/* ===== Lista ===== */
+async function go(c){
+  cur=c;
+  $("#tabA").classList.toggle("off",c!=="asociaciones");
+  $("#tabM").classList.toggle("off",c!=="materiales");
+  $("#listTitle").textContent=SCHEMA[c].title;
+  $("#q").value="";
+  await refresh();
+}
+async function refresh(){
+  $("#list").innerHTML='<p class="muted">Cargando...</p>';
+  try{
+    const s=await getDocs(collection(db,cur));
+    items=s.docs.map(d=>({id:d.id,...d.data()})).sort((a,b)=>(SCHEMA[cur].name(a)||"").localeCompare(SCHEMA[cur].name(b)||""));
+    renderList();
+  }catch(e){console.error(e);$("#list").innerHTML='<p class="err">Error al leer la base de datos ('+esc(e.code||e.message)+').</p>'}
+}
+function renderList(){
+  const q=$("#q").value.toLowerCase(),S=SCHEMA[cur];
+  const l=items.filter(x=>JSON.stringify(x).toLowerCase().includes(q));
+  $("#seedBtn").classList.toggle("hide",items.length>0);
+  $("#list").innerHTML=l.length?l.map(x=>`<div class="item"><div class="info"><b>${esc(S.name(x))}</b><span class="muted">${esc(S.sub(x)).slice(0,110)}</span></div>
+    <div class="acts"><button class="btn ghost sm" data-e="${esc(x.id)}">Editar</button><button class="btn ghost danger sm" data-d="${esc(x.id)}">Eliminar</button></div></div>`).join(""):`<p class="muted">${items.length?"Sin resultados.":"Todavía no hay ningún elemento."}</p>`;
+  document.querySelectorAll("[data-e]").forEach(b=>b.onclick=()=>openForm(items.find(x=>x.id===b.dataset.e)));
+  document.querySelectorAll("[data-d]").forEach(b=>b.onclick=()=>askDelete(items.find(x=>x.id===b.dataset.d)));
+}
+$("#tabA").onclick=()=>go("asociaciones");
+$("#tabM").onclick=()=>go("materiales");
+$("#q").oninput=renderList;
+$("#addBtn").onclick=()=>openForm(null);
+
+/* ===== Formulario (añadir / editar) ===== */
+function field(f,v){
+  const id="f_"+f.k,lab=`<label class="l" for="${id}">${f.l}${f.req?" *":""}</label>`,h=f.h?`<div class="hint">${f.h}</div>`:"";
+  if(f.t==="area")return lab+`<textarea id="${id}" rows="3">${esc(v)}</textarea>`+h;
+  if(f.t==="color")return lab+`<input type="color" id="${id}" value="${esc(v||f.d)}">`+h;
+  if(f.t==="check")return `<label class="l" style="display:flex;gap:8px;align-items:center"><input type="checkbox" id="${id}" ${v?"checked":""}> ${f.l}</label>`;
+  if(f.t==="ambits")return `<span class="l" style="display:block;font-weight:600;margin:16px 0 5px;font-size:.92rem">${f.l}</span><div class="checks">${AMBITS.map(a=>`<label><input type="checkbox" name="${f.k}" value="${a[0]}" ${(v||[]).includes(a[0])?"checked":""}> ${a[1]}</label>`).join("")}</div>`;
+  if(f.t==="tags")return lab+`<input type="text" id="${id}" value="${esc((v||[]).join(", "))}">`+h;
+  return lab+`<input type="${f.t}" id="${id}" value="${esc(v)}">`+h;
+}
+function openForm(x){
+  const S=SCHEMA[cur],d=$("#formDlg");
+  d.innerHTML=`<button class="x" id="fx" aria-label="Cerrar">×</button>
+  <h2 style="margin:0">${x?"Editar":"Añadir"} ${S.single}</h2>
+  <form class="form" id="frm">${S.fields.map(f=>field(f,x?x[f.k]:"")).join("")}
+  <p class="err" id="ferr"></p>
+  <div class="foot"><button type="button" class="btn ghost" id="fc">Cancelar</button><button type="submit" class="btn" id="fs">Guardar</button></div></form>`;
+  $("#fx").onclick=$("#fc").onclick=()=>d.close();
+  $("#frm").onsubmit=async e=>{
+    e.preventDefault();
+    const data={};
+    for(const f of S.fields){
+      if(f.t==="check")data[f.k]=$("#f_"+f.k).checked;
+      else if(f.t==="ambits")data[f.k]=[...document.querySelectorAll(`input[name="${f.k}"]:checked`)].map(i=>+i.value);
+      else if(f.t==="tags")data[f.k]=$("#f_"+f.k).value.split(",").map(s=>s.trim()).filter(Boolean);
+      else data[f.k]=$("#f_"+f.k).value.trim();
+      if(f.req&&!data[f.k]){$("#ferr").textContent="Falta el campo obligatorio: "+f.l;return}
+    }
+    data.updatedAt=serverTimestamp();
+    $("#fs").disabled=true;
+    try{
+      if(x)await setDoc(doc(db,cur,x.id),data);else await addDoc(collection(db,cur),data);
+      d.close();toast("Guardado");await refresh();
+    }catch(err){console.error(err);$("#ferr").textContent="No se pudo guardar ("+(err.code||err.message)+")";$("#fs").disabled=false}
+  };
+  d.showModal();
+}
+
+/* ===== Confirmación de borrado ===== */
+function askDelete(x){
+  const d=$("#delDlg"),S=SCHEMA[cur];
+  d.innerHTML=`<h3>¿Seguro que quieres eliminarlo?</h3>
+  <p>Se eliminará <b>${esc(S.name(x))}</b> de la base de datos. Esta acción no se puede deshacer.</p>
+  <p class="err" id="derr"></p>
+  <div class="foot form" style="display:flex;gap:10px;justify-content:flex-end"><button class="btn ghost" id="dn">Cancelar</button><button class="btn danger" id="dy">Sí, eliminar</button></div>`;
+  $("#dn").onclick=()=>d.close();
+  $("#dy").onclick=async()=>{
+    $("#dy").disabled=true;
+    try{await deleteDoc(doc(db,cur,x.id));d.close();toast("Eliminado");await refresh()}
+    catch(e){console.error(e);$("#derr").textContent="No se pudo eliminar ("+(e.code||e.message)+")";$("#dy").disabled=false}
+  };
+  d.showModal();
+}
+
+/* ===== Datos de ejemplo ===== */
+$("#seedBtn").onclick=async()=>{
+  if(!confirm("Se añadirán los datos de ejemplo a «"+SCHEMA[cur].title+"». ¿Continuar?"))return;
+  try{
+    const b=writeBatch(db);
+    SEED[cur].forEach(r=>b.set(doc(collection(db,cur)),{...r,updatedAt:serverTimestamp()}));
+    await b.commit();toast("Datos de ejemplo cargados");await refresh();
+  }catch(e){console.error(e);toast("Error: "+(e.code||e.message))}
+};
+
+function toast(m){const t=$("#toast");t.textContent=m;t.classList.remove("hide");clearTimeout(toast.h);toast.h=setTimeout(()=>t.classList.add("hide"),2500)}
+</script>
+</body>
+</html>
