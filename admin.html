@@ -9,29 +9,6 @@
 <link href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:wght@600;800&family=Figtree:wght@400;600;700&display=swap" rel="stylesheet">
 <link rel="stylesheet" href="styles.css">
 </head>
-<script type="module">
-  // Import the functions you need from the SDKs you need
-  import { initializeApp } from "https://www.gstatic.com/firebasejs/13.4.0/firebase-app.js";
-  import { getAnalytics } from "https://www.gstatic.com/firebasejs/13.4.0/firebase-analytics.js";
-  // TODO: Add SDKs for Firebase products that you want to use
-  // https://firebase.google.com/docs/web/setup#available-libraries
-
-  // Your web app's Firebase configuration
-  // For Firebase JS SDK v7.20.0 and later, measurementId is optional
-  const firebaseConfig = {
-    apiKey: "AIzaSyC2UakHZ6qeZDlaDzSgjajrlFORxLY9zZo",
-    authDomain: "kulturartekotasuna-4537b.firebaseapp.com",
-    projectId: "kulturartekotasuna-4537b",
-    storageBucket: "kulturartekotasuna-4537b.firebasestorage.app",
-    messagingSenderId: "266162875846",
-    appId: "1:266162875846:web:f8e62d18baa75245d556c7",
-    measurementId: "G-VWCYFK6EFW"
-  };
-
-  // Initialize Firebase
-  const app = initializeApp(firebaseConfig);
-  const analytics = getAnalytics(app);
-</script>
 <body>
 <header>
   <div class="brand"><span class="mark"><i></i><i></i><i></i><i></i></span><span>Administración</span></div>
@@ -72,13 +49,16 @@ import {initializeApp} from "https://www.gstatic.com/firebasejs/10.12.2/firebase
 import {getAuth,GoogleAuthProvider,signInWithPopup,signOut,onAuthStateChanged} from "https://www.gstatic.com/firebasejs/10.12.2/firebase-auth.js";
 import {getFirestore,collection,getDocs,addDoc,setDoc,doc,deleteDoc,writeBatch,serverTimestamp} from "https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js";
 
-/* ===== PEGA AQUÍ LA MISMA CONFIGURACIÓN DE FIREBASE QUE EN index.html ===== */
-const firebaseConfig={
-  apiKey:"TU_API_KEY",
-  authDomain:"TU_PROYECTO.firebaseapp.com",
-  projectId:"TU_PROYECTO",
-  appId:"TU_APP_ID"
+const firebaseConfig = {
+  apiKey: "AIzaSyC2UakHZ6qeZDlaDzSgjajrlFORxLY9zZo",
+  authDomain: "kulturartekotasuna-4537b.firebaseapp.com",
+  projectId: "kulturartekotasuna-4537b",
+  storageBucket: "kulturartekotasuna-4537b.firebasestorage.app",
+  messagingSenderId: "266162875846",
+  appId: "1:266162875846:web:f8e62d18baa75245d556c7",
+  measurementId: "G-VWCYFK6EFW"
 };
+  
 const ADMIN_EMAIL="j.borrego@irakasle.eus";   // debe coincidir con firestore.rules
 
 const app=initializeApp(firebaseConfig),auth=getAuth(app),db=getFirestore(app);
