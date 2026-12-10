@@ -7,6 +7,7 @@
 <title>Administración · Kulturartekotasuna</title>
 <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:wght@600;800&family=Figtree:wght@400;600;700&display=swap" rel="stylesheet">
+<link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Ccircle cx='7' cy='7' r='7' fill='%232563eb'/%3E%3Crect x='18' width='14' height='14' rx='2' fill='%23f59e0b'/%3E%3Crect y='18' width='14' height='14' rx='2' fill='%23e11d48'/%3E%3Cpath d='M18 25a7 7 0 0 1 7-7h7v7a7 7 0 0 1-7 7h-7z' fill='%230d9488'/%3E%3C/svg%3E">
 <link rel="stylesheet" href="styles.css">
 </head>
 <body>
@@ -64,7 +65,13 @@ const ADMIN_EMAIL="j.borrego@irakasle.eus";   // debe coincidir con firestore.ru
 const app=initializeApp(firebaseConfig),auth=getAuth(app),db=getFirestore(app);
 const $=s=>document.querySelector(s);
 const esc=s=>String(s??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
-const AMBITS=[[1,"Formación"],[2,"Participación de la comunidad"],[3,"Respuesta a incidentes"],[4,"Cultura escolar y Curriculum"],[5,"Liderazgo y sostenibilidad"]];
+const AMBITS=[
+ {id:1,n:"Formación",col:"var(--c1)",subs:["Formación y sensibilización","Talleres con familias","Análisis de casos reales","Intercambio de buenas prácticas"]},
+ {id:2,n:"Participación de la comunidad",col:"var(--c2)",subs:["Acogida e inclusión","Participación de las familias","Encuentro entre alumnado","Mediación intercultural","Proyectos comunitarios"]},
+ {id:3,n:"Respuesta a incidentes",col:"var(--c3)",subs:["Prevención del racismo","Protocolo de actuación","Cohesión y alumnado ayudante","Diálogo y resolución de conflictos","Acompañamiento a personas afectadas","Seguimiento de incidentes","Patios inclusivos"]},
+ {id:4,n:"Cultura escolar y Curriculum",col:"var(--c4)",subs:["Materiales didácticos","Currículo y referentes diversos","Biblioteca intercultural","Lenguas de origen","Espacios escolares inclusivos","Calendario intercultural","Normas de convivencia","Proyectos interculturales"]},
+ {id:5,n:"Liderazgo y sostenibilidad",col:"var(--c5)",subs:["Grupo motor y comisión","Plan de actuación","Documentos del centro","Referentes y responsabilidades","Objetivos y planificación","Recursos y tiempos","Indicadores y seguimiento","Evaluación y mejora"]}
+];
 
 /* ===== Esquemas: definen formulario y lista de cada colección ===== */
 const SCHEMA={
@@ -80,7 +87,7 @@ const SCHEMA={
    {k:"email",l:"Email de contacto",t:"email"},
    {k:"telefono",l:"Teléfono",t:"text"},
    {k:"web",l:"Sitio web",t:"url"},
-   {k:"ambitos",l:"Ámbitos que trabaja",t:"ambits"},
+   {k:"subambitos",l:"Subámbitos que trabaja",t:"subs",h:"Puedes marcar varios. El ámbito se asigna automáticamente."},
    {k:"culturas",l:"Culturas en las que está especializada",t:"tags",h:"Separadas por comas: Amazigh, Latinoamérica, Gitana..."}
   ]},
  materiales:{title:"Materiales",single:"material",
@@ -89,7 +96,8 @@ const SCHEMA={
    {k:"nombre_eu",l:"Nombre (euskera)",t:"text",req:1},
    {k:"nombre_es",l:"Nombre (castellano)",t:"text"},
    {k:"url",l:"Enlace al material",t:"url",req:1},
-   {k:"ambitos",l:"Ámbitos",t:"ambits"},
+   {k:"asociacion",l:"Asociación",t:"assoc",h:"Elige una de las asociaciones ya creadas o escribe otro nombre (por ejemplo, un departamento)."},
+   {k:"subambitos",l:"Subámbitos",t:"subs",h:"Puedes marcar varios. El ámbito se asigna automáticamente."},
    {k:"culturas",l:"Culturas que trabaja",t:"tags",h:"Separadas por comas. Déjalo vacío si es para todas las culturas."},
    {k:"resumen_eu",l:"Resumen (euskera)",t:"area"},
    {k:"resumen_es",l:"Resumen (castellano)",t:"area"}
@@ -98,6 +106,8 @@ const SCHEMA={
 
 /* ===== Datos de ejemplo (botón "Cargar datos de ejemplo") ===== */
 const B="https://sites.google.com/irakasle.eus/kulturartekotasuna-hezkuntzan/kulturartekotasuna/";
+const MSUB=[["4-1"],["4-1"],["4-1"],["4-1"],["4-1"],["1-1","5-8"],["3-2"],["2-2","1-2"],["4-2"],["2-1"],["4-3"],["1-1"],["1-4"]];
+const ASUB=[["2-1","2-2","1-2"],["4-2","5-2"],["3-1","3-2"],["4-2","2-5"],["4-1","1-1"],["5-1","5-2"]];
 const SEED={
  materiales:[
   ["Arrazakeriaren aurkako hezkuntza · 5-7 urte","Educación antirracista · 5-7 años",B+"arrazakeriaen-aurkako-hezkuntza/5-7-urte",[4],"Lehen Hezkuntzako lehen zikloko jarduerak.","Actividades para el primer ciclo de Primaria."],
@@ -113,7 +123,7 @@ const SEED={
   ["Multimedia galeria","Galería multimedia",B+"multimedia-galeria",[4],"Liburu-gomendioak eta filmografia fitxa pedagogikoekin.","Recomendaciones de libros y filmografía con fichas pedagógicas."],
   ["Teoria eta hausnarketa","Teoría y reflexión",B+"teoria-eta-hausnarketa",[1],"Kulturartekotasuna eta inklusioa sakontzeko.","Profundización en interculturalidad e inclusión."],
   ["Esperientzia arrakastatsuak","Experiencias exitosas",B+"esperientzia-arrakastatsuak",[5,1],"Kulturartekotasuna ondo lantzen duten ikastetxeak.","Experiencias de centros que trabajan bien la interculturalidad."]
- ].map(r=>({nombre_eu:r[0],nombre_es:r[1],url:r[2],ambitos:r[3],culturas:[],resumen_eu:r[4],resumen_es:r[5]})),
+ ].map((r,i)=>({nombre_eu:r[0],nombre_es:r[1],url:r[2],subambitos:MSUB[i],ambitos:[...new Set(MSUB[i].map(v=>+v[0]))],culturas:[],resumen_eu:r[4],resumen_es:r[5]})),
  asociaciones:[
   ["Amalur Elkartea","🌳","#0f766e",[1,2],["Amazigh","Saharaz hegoaldeko Afrika"],"Familia migratuen eta ikastetxeen arteko zubi-lana.","Puente entre familias migrantes y centros educativos."],
   ["Zubiak Kulturartean","🌉","#c2410c",[4,5],["Latinoamerika"],"Latinoamerikako kulturak curriculumean txertatzeko prestakuntza.","Formación para incorporar culturas latinoamericanas al currículum."],
@@ -121,11 +131,11 @@ const SEED={
   ["Romano Bidea","🪗","#b45309",[2,4],["Erromaniak"],"Herri ijitoaren historia eta kultura eskoletara hurbiltzen ditu.","Acerca la historia y cultura del pueblo gitano a las aulas."],
   ["Asia Hurbil","🏮","#be123c",[1,4],["Asia"],"Asiako kulturei buruzko material didaktikoak.","Materiales didácticos sobre culturas asiáticas."],
   ["Sustraiak Iraunkor","🧭","#1d4ed8",[5,2],[],"Kulturartekotasuna plan estrategikoan iraunkor bihurtzen laguntzen die ikastetxeei.","Ayuda a los centros a institucionalizar la interculturalidad."]
- ].map((r,i)=>({nombre:r[0],logo:r[1],color:r[2],ficticia:true,ambitos:r[3],culturas:r[4],desc_eu:r[5],desc_es:r[6],email:`contacto${i+1}@example.org`,telefono:"600 000 00"+(i+1),web:"https://example.org"}))
+ ].map((r,i)=>({nombre:r[0],logo:r[1],color:r[2],ficticia:true,subambitos:ASUB[i],ambitos:[...new Set(ASUB[i].map(v=>+v[0]))],culturas:r[4],desc_eu:r[5],desc_es:r[6],email:`contacto${i+1}@example.org`,telefono:"600 000 00"+(i+1),web:"https://example.org"}))
 };
 
 /* ===== Estado ===== */
-let cur="asociaciones",items=[];
+let cur="asociaciones",items=[],assocNames=[];
 
 /* ===== Autenticación ===== */
 $("#loginBtn").onclick=async()=>{
@@ -177,14 +187,20 @@ $("#addBtn").onclick=()=>openForm(null);
 /* ===== Formulario (añadir / editar) ===== */
 function field(f,v){
   const id="f_"+f.k,lab=`<label class="l" for="${id}">${f.l}${f.req?" *":""}</label>`,h=f.h?`<div class="hint">${f.h}</div>`:"";
+  if(f.t==="assoc")return lab+`<input type="text" id="${id}" value="${esc(v)}" list="dl_asoc" autocomplete="off" placeholder="Empieza a escribir o despliega la lista..."><datalist id="dl_asoc">${assocNames.map(n=>`<option value="${esc(n)}">`).join("")}</datalist>`+h;
   if(f.t==="area")return lab+`<textarea id="${id}" rows="3">${esc(v)}</textarea>`+h;
   if(f.t==="color")return lab+`<input type="color" id="${id}" value="${esc(v||f.d)}">`+h;
   if(f.t==="check")return `<label class="l" style="display:flex;gap:8px;align-items:center"><input type="checkbox" id="${id}" ${v?"checked":""}> ${f.l}</label>`;
-  if(f.t==="ambits")return `<span class="l" style="display:block;font-weight:600;margin:16px 0 5px;font-size:.92rem">${f.l}</span><div class="checks">${AMBITS.map(a=>`<label><input type="checkbox" name="${f.k}" value="${a[0]}" ${(v||[]).includes(a[0])?"checked":""}> ${a[1]}</label>`).join("")}</div>`;
+  if(f.t==="subs")return `<span class="l" style="display:block;font-weight:600;margin:16px 0 5px;font-size:.92rem">${f.l}</span>`+AMBITS.map(g=>`<div class="grp" style="--c:${g.col}"><b>${g.id} · ${g.n}</b><div class="checks">${g.subs.map((n,i)=>{const id=g.id+"-"+(i+1);return `<label><input type="checkbox" name="${f.k}" value="${id}" ${(v||[]).includes(id)?"checked":""}> ${n}</label>`}).join("")}</div></div>`).join("")+(f.h?`<div class="hint">${f.h}</div>`:"");
   if(f.t==="tags")return lab+`<input type="text" id="${id}" value="${esc((v||[]).join(", "))}">`+h;
   return lab+`<input type="${f.t}" id="${id}" value="${esc(v)}">`+h;
 }
-function openForm(x){
+async function loadAssocNames(){
+  try{const s=await getDocs(collection(db,"asociaciones"));assocNames=s.docs.map(d=>d.data().nombre).filter(Boolean).sort((p,q)=>p.localeCompare(q))}
+  catch(e){console.error(e);assocNames=[]}
+}
+async function openForm(x){
+  if(cur==="materiales")await loadAssocNames();
   const S=SCHEMA[cur],d=$("#formDlg");
   d.innerHTML=`<button class="x" id="fx" aria-label="Cerrar">×</button>
   <h2 style="margin:0">${x?"Editar":"Añadir"} ${S.single}</h2>
@@ -197,10 +213,14 @@ function openForm(x){
     const data={};
     for(const f of S.fields){
       if(f.t==="check")data[f.k]=$("#f_"+f.k).checked;
-      else if(f.t==="ambits")data[f.k]=[...document.querySelectorAll(`input[name="${f.k}"]:checked`)].map(i=>+i.value);
+      else if(f.t==="subs")data[f.k]=[...document.querySelectorAll(`input[name="${f.k}"]:checked`)].map(i=>i.value);
       else if(f.t==="tags")data[f.k]=$("#f_"+f.k).value.split(",").map(s=>s.trim()).filter(Boolean);
       else data[f.k]=$("#f_"+f.k).value.trim();
       if(f.req&&!data[f.k]){$("#ferr").textContent="Falta el campo obligatorio: "+f.l;return}
+    }
+    if(data.subambitos){ // el ámbito se deduce de los subámbitos marcados
+      data.ambitos=[...new Set(data.subambitos.map(v=>+v.split("-")[0]))].sort();
+      if(!data.ambitos.length&&x&&x.ambitos)data.ambitos=x.ambitos;
     }
     data.updatedAt=serverTimestamp();
     $("#fs").disabled=true;
