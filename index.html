@@ -10,7 +10,7 @@
 </head>
 <body>
 <header>
-  <div class="brand"><span class="mark"><i></i><i></i><i></i><i></i></span><span data-t="site">Kulturartekotasuna</span></div>
+  <a class="brand" id="brandLink" href="#" aria-label="Kulturartekotasuna"><span class="mark"><i></i><i></i><i></i><i></i></span><span data-t="site">Kulturartekotasuna</span></a>
   <button class="lang" id="langBtn" aria-label="Hizkuntza / Idioma">Castellano</button>
 </header>
 
@@ -122,7 +122,6 @@ const T={
 
 /* ===== 3) Estado y utilidades ===== */
 let L="eu",curAmbit=0,curSub=0,ASSOCS=[],MATS=[],status="loading"; // loading | ok | error
-try{L=localStorage.getItem("lang")||"eu"}catch(e){}
 const $=s=>document.querySelector(s);
 const t=k=>T[L][k];
 const esc=s=>String(s??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
@@ -241,7 +240,8 @@ function route(){
 function renderAll(){renderStatic();renderAssocs();renderMats();renderAmbitView();renderSubView()}
 
 /* ===== 6) Eventos ===== */
-$("#langBtn").onclick=()=>{L=L==="eu"?"es":"eu";try{localStorage.setItem("lang",L)}catch(e){}renderAll()};
+$("#langBtn").onclick=()=>{L=L==="eu"?"es":"eu";renderAll()};
+$("#brandLink").onclick=e=>{e.preventDefault();if(location.hash&&location.hash!=="#")location.hash="";else scrollTo({top:0,behavior:"smooth"})};
 $("#goMat").onclick=()=>{location.hash="materialak"};
 $("#goDiag").onclick=()=>{location.hash="diagnostikoa"};
 document.querySelectorAll(".back:not(#backSub)").forEach(b=>b.onclick=()=>{location.hash=""});
