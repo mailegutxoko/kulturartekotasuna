@@ -56,7 +56,7 @@ input:focus,select:focus,textarea:focus{border-color:var(--pri);outline:none}
 .fict{font-size:.74rem;color:var(--mut);font-style:italic}
 .muted{color:var(--mut)}
 .wrap{overflow-x:auto;border:2px solid var(--line);border-radius:var(--r);background:var(--card)}
-table{width:100%;border-collapse:collapse;min-width:860px}
+table{width:100%;border-collapse:collapse;min-width:1400px}
 th,td{padding:16px;border-bottom:1px solid var(--line);text-align:left;vertical-align:top}
 tr:last-child td{border-bottom:0}
 th{background:var(--soft);font-size:.9rem}
@@ -135,3 +135,9 @@ a.card{color:inherit}
 .grp{border-left:6px solid var(--c);padding:6px 0 6px 12px;margin:10px 0}
 .grp>b{display:block;margin-bottom:6px;font-size:.9rem}
 .alink{background:none;border:0;padding:0;font:inherit;font-weight:700;color:var(--pri);text-decoration:underline;text-underline-offset:3px;cursor:pointer;text-align:left}
+
+/* Tabla de materiales: más aire y desplazamiento lateral */
+.wrap{overflow-x:auto;overscroll-behavior-x:contain;scrollbar-width:thin}
+th:nth-child(1){min-width:260px}th:nth-child(2){min-width:200px}th:nth-child(3){min-width:210px}th:nth-child(4){min-width:180px}th:nth-child(5){min-width:160px}th:nth-child(6){min-width:340px}
+th:first-child,td:first-child{position:sticky;left:0;z-index:1;background:var(--card);box-shadow:6px 0 8px -6px rgba(0,0,0,.18)}
+th:first-child{background:var(--soft)}
