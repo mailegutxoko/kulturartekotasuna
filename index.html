@@ -6,6 +6,7 @@
 <title>Kulturartekotasuna</title>
 <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:wght@600;800&family=Figtree:wght@400;600;700&display=swap" rel="stylesheet">
+<link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Ccircle cx='7' cy='7' r='7' fill='%232563eb'/%3E%3Crect x='18' width='14' height='14' rx='2' fill='%23f59e0b'/%3E%3Crect y='18' width='14' height='14' rx='2' fill='%23e11d48'/%3E%3Cpath d='M18 25a7 7 0 0 1 7-7h7v7a7 7 0 0 1-7 7h-7z' fill='%230d9488'/%3E%3C/svg%3E">
 <link rel="stylesheet" href="styles.css">
 </head>
 <body>
@@ -50,7 +51,7 @@
     <select id="cultM"></select>
   </div>
   <div class="wrap"><table>
-    <thead><tr><th data-t="th1">Materiala</th><th data-t="th2">Esparrua</th><th data-t="th3">Kultura</th><th data-t="th4">Laburpena</th></tr></thead>
+    <thead><tr><th data-t="th1">Materiala</th><th data-t="th2">Esparrua</th><th data-t="th5">Azpiesparrua</th><th data-t="th6">Elkartea</th><th data-t="th3">Kultura</th><th data-t="th4">Laburpena</th></tr></thead>
     <tbody id="matBody"></tbody>
   </table></div>
   <p class="muted" style="font-size:.85rem" data-t="src">Iturria: Hezkuntza Saila / Bizilab, CC BY-NC 4.0.</p>
@@ -60,8 +61,8 @@
 <section id="diagV" class="hide">
   <button class="back" data-t="back">← Hasiera</button>
   <h1 data-t="diag">Diagnostikoa</h1>
-  <p data-t="diagTxt">Atal hau prestatzen ari gara. Bitartean, irakasleen autoebaluazioa erabil dezakezu.</p>
-  <a href="https://sites.google.com/irakasle.eus/kulturartekotasuna-hezkuntzan/kulturartekotasuna/autoebaluazioa" target="_blank" rel="noopener" data-t="autoeval">Irakasle autoebaluazioa</a>
+  <div id="dq"></div>
+  <p style="margin-top:40px"><a href="https://sites.google.com/irakasle.eus/kulturartekotasuna-hezkuntzan/kulturartekotasuna/autoebaluazioa" target="_blank" rel="noopener" data-t="autoeval">Irakasle autoebaluazioa</a></p>
 </section>
 </main>
 
@@ -76,7 +77,10 @@
   <button class="back" id="backSub"></button>
   <div style="margin-top:18px"><span class="tag" id="subCrumb"></span></div>
   <h1 class="page-title" id="subTitle" style="margin-top:8px"></h1>
-  <p class="muted" data-t="soon">Atal hau laster garatuko da.</p>
+  <h2 data-t="materials" style="margin-top:32px">Materialak</h2>
+  <div class="grid" id="subMats"></div>
+  <h2 data-t="assocH">Elkarteak</h2>
+  <div class="grid" id="subAssocs"></div>
 </section>
 
 <dialog id="dlg"></dialog>
@@ -116,8 +120,8 @@ const AMBITS=[
   subs:[["Talde eragilea eta batzordea","Grupo motor y comisión"],["Jarduketa-plana","Plan de actuación"],["Ikastetxeko dokumentuak","Documentos del centro"],["Erreferenteak eta ardurak","Referentes y responsabilidades"],["Helburuak eta plangintza","Objetivos y planificación"],["Baliabideak eta denborak","Recursos y tiempos"],["Adierazleak eta jarraipena","Indicadores y seguimiento"],["Ebaluazioa eta hobekuntza","Evaluación y mejora"]]}
 ].map(a=>({...a,eu:a.eu,es:a.es,subs:a.subs.map(x=>({eu:x[0],es:x[1]}))}));
 const T={
- eu:{site:"Kulturartekotasuna",title:"Kulturartekotasuna",intro:"Ikastetxeetan kulturartekotasuna eta arrazakeriaren aurkako hezkuntza lantzeko baliabideak, diagnostikoa eta elkarteak.",materials:"Materialak",diag:"Diagnostikoa",ambitsH:"Esparruak",assocH:"Elkarteak",back:"← Hasiera",th1:"Materiala",th2:"Esparrua",th3:"Kultura",th4:"Laburpena",searchA:"Bilatu izena, deskribapena edo etiketa...",searchM:"Bilatu materialak...",allA:"Esparru guztiak",allC:"Kultura guztiak",allCtag:"Kultura guztiak",none:"Ez da emaitzarik aurkitu.",loading:"Kargatzen...",soon:"Atal hau laster garatuko da.",err:"Ezin izan dira datuak kargatu. Saiatu berriro geroago.",foot:"",fict:"Fikziozkoa",contact:"Kontaktua",scope:"Lantzen duen esparrua",cult:"Espezializazio kulturala",web:"Webgunea",close:"Itxi",lang:"Castellano",diagTxt:"Atal hau prestatzen ari gara. Bitartean, irakasleen autoebaluazioa erabil dezakezu.",autoeval:"Irakasle autoebaluazioa",src:"Iturria: Hezkuntza Saila / Bizilab, CC BY-NC 4.0."},
- es:{site:"Kulturartekotasuna",title:"Kulturartekotasuna",intro:"Recursos, diagnóstico y asociaciones para trabajar la interculturalidad y la educación antirracista en los centros educativos.",materials:"Materiales",diag:"Diagnóstico",ambitsH:"Ámbitos",assocH:"Asociaciones",back:"← Inicio",th1:"Material",th2:"Ámbito",th3:"Cultura",th4:"Resumen",searchA:"Busca por nombre, descripción o etiqueta...",searchM:"Buscar materiales...",allA:"Todos los ámbitos",allC:"Todas las culturas",allCtag:"Todas las culturas",none:"No se han encontrado resultados.",loading:"Cargando...",soon:"Esta sección se desarrollará próximamente.",err:"No se han podido cargar los datos. Inténtalo de nuevo más tarde.",foot:"",fict:"Ficticia",contact:"Contacto",scope:"Ámbito que trabaja",cult:"Especialización cultural",web:"Sitio web",close:"Cerrar",lang:"Euskara",diagTxt:"Estamos preparando este apartado. Mientras tanto, puedes usar la autoevaluación del profesorado.",autoeval:"Autoevaluación del profesorado",src:"Fuente: Departamento de Educación / Bizilab, CC BY-NC 4.0."}
+ eu:{site:"Kulturartekotasuna",title:"Kulturartekotasuna",intro:"Ikastetxeetan kulturartekotasuna eta arrazakeriaren aurkako hezkuntza lantzeko baliabideak, diagnostikoa eta elkarteak.",materials:"Materialak",diag:"Diagnostikoa",ambitsH:"Esparruak",assocH:"Elkarteak",back:"← Hasiera",th1:"Materiala",th2:"Esparrua",th3:"Kultura",th4:"Laburpena",searchA:"Bilatu izena, deskribapena edo etiketa...",searchM:"Bilatu materialak...",allA:"Esparru guztiak",allC:"Kultura guztiak",allCtag:"Kultura guztiak",none:"Ez da emaitzarik aurkitu.",loading:"Kargatzen...",soon:"Atal hau laster garatuko da.",th5:"Azpiesparrua",th6:"Elkartea",whole:"esparru osoa",subsT:"Azpiesparruak",empty2:"Oraindik ez dago ezer atal honetan.",question:"Galdera",prev:"← Aurrekoa",resultH:"Zure emaitza",recoH:"Hemendik hasteko proposamenak",byAmb:"Esparruen egoera",gap:"Hobetzeko tartea",restart:"Berriz hasi",allGood:"Oso ondo! Zure erantzunen arabera ez dago lehentasunezko beharrik. Behean esparruen egoera ikus dezakezu.",prio:"Lehentasunezkoa",reinf:"Indartu",err:"Ezin izan dira datuak kargatu. Saiatu berriro geroago.",foot:"",fict:"Fikziozkoa",contact:"Kontaktua",scope:"Lantzen duen esparrua",cult:"Espezializazio kulturala",web:"Webgunea",close:"Itxi",lang:"Castellano",diagTxt:"Erantzun galdera hauei eta ikastetxeak landu beharreko azpiesparruak proposatuko dizkizugu.",autoeval:"Irakasle autoebaluazioa",src:"Iturria: Hezkuntza Saila / Bizilab, CC BY-NC 4.0."},
+ es:{site:"Kulturartekotasuna",title:"Kulturartekotasuna",intro:"Recursos, diagnóstico y asociaciones para trabajar la interculturalidad y la educación antirracista en los centros educativos.",materials:"Materiales",diag:"Diagnóstico",ambitsH:"Ámbitos",assocH:"Asociaciones",back:"← Inicio",th1:"Material",th2:"Ámbito",th3:"Cultura",th4:"Resumen",searchA:"Busca por nombre, descripción o etiqueta...",searchM:"Buscar materiales...",allA:"Todos los ámbitos",allC:"Todas las culturas",allCtag:"Todas las culturas",none:"No se han encontrado resultados.",loading:"Cargando...",soon:"Esta sección se desarrollará próximamente.",th5:"Subámbito",th6:"Asociación",whole:"todo el ámbito",subsT:"Subámbitos",empty2:"Todavía no hay nada en este apartado.",question:"Pregunta",prev:"← Anterior",resultH:"Tu resultado",recoH:"Propuestas para empezar",byAmb:"Situación por ámbitos",gap:"Margen de mejora",restart:"Empezar de nuevo",allGood:"¡Muy bien! Según tus respuestas no hay necesidades prioritarias. Abajo puedes ver la situación por ámbitos.",prio:"Prioritario",reinf:"Reforzar",err:"No se han podido cargar los datos. Inténtalo de nuevo más tarde.",foot:"",fict:"Ficticia",contact:"Contacto",scope:"Ámbito que trabaja",cult:"Especialización cultural",web:"Sitio web",close:"Cerrar",lang:"Euskara",diagTxt:"Responde a estas preguntas y te propondremos los subámbitos que el centro debería trabajar.",autoeval:"Autoevaluación del profesorado",src:"Fuente: Departamento de Educación / Bizilab, CC BY-NC 4.0."}
 };
 
 /* ===== 3) Estado y utilidades ===== */
@@ -126,6 +130,12 @@ const $=s=>document.querySelector(s);
 const t=k=>T[L][k];
 const esc=s=>String(s??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
 const safeUrl=u=>/^https?:\/\//i.test(u||"")?u:"#";
+const subAmb=id=>+String(id).split("-")[0];
+const subName=id=>{const a=A(subAmb(id)),i=+String(id).split("-")[1];return a&&a.subs[i-1]?a.subs[i-1][L]:""};
+const ambsOf=x=>[...new Set([...(x.ambitos||[]),...(x.subambitos||[]).map(subAmb)])].filter(a=>A(a)).sort();
+const subTag=id=>subName(id)?`<span class="tag" style="--c:${A(subAmb(id)).col}">${esc(subName(id))}</span>`:"";
+const assocByName=n=>ASSOCS.find(a=>norm(a.nombre)===norm(n));
+const assocCell=n=>{if(!n)return"";const a=assocByName(n);return a?`<button class="alink" data-i="${esc(a.id)}">${esc(a.nombre)}</button>`:esc(n)};
 const norm=s=>String(s||"").toLowerCase().normalize("NFD").replace(/[\u0300-\u036f]/g,"");
 const A=id=>AMBITS.find(x=>x.id===id);
 const aName=id=>A(id)?A(id)[L]:"";
@@ -170,29 +180,32 @@ function renderStatic(){
   const cults=allCultures().map(c=>[c,c]);
   fillSelect($("#cultA"),t("allC"),cults);
   fillSelect($("#cultM"),t("allC"),cults);
-  fillSelect($("#ambM"),t("allA"),AMBITS.map(a=>[a.id,a[L]]));
+  const av=$("#ambM").value;
+  $("#ambM").innerHTML=`<option value="">${esc(t("allA"))}</option>`+AMBITS.map(a=>`<optgroup label="${esc(a[L])}"><option value="a:${a.id}">${esc(a[L])} (${t("whole")})</option>`+a.subs.map((x,i)=>`<option value="s:${a.id}-${i+1}">${esc(x[L])}</option>`).join("")+`</optgroup>`).join("");
+  $("#ambM").value=[...$("#ambM").options].some(o=>o.value===av)?av:"";
   $("#ambits").innerHTML=AMBITS.map(a=>`<button class="ambit" data-id="${a.id}" style="--c:${a.col}"><i class="sh s${a.id}"></i>${esc(a[L])}</button>`).join("");
   document.querySelectorAll(".ambit").forEach(b=>b.onclick=()=>{location.hash="ambito-"+b.dataset.id});
 }
 const msg=()=>status==="loading"?t("loading"):status==="error"?t("err"):t("none");
+const assocCard=x=>`<button class="card" data-i="${esc(x.id)}">
+  <div class="strip">${ambsOf(x).map(i=>`<b style="background:${A(i).col}"></b>`).join("")||"<b style='background:var(--line)'></b>"}</div>
+  <div class="row">${logoHtml(x)}<div><h3>${esc(x.nombre)}</h3>${x.ficticia?`<span class="fict">${t("fict")}</span>`:""}</div></div>
+  <div class="muted">${esc(pick(x,"desc"))}</div><div>${chips(x.culturas)}</div></button>`;
 function renderAssocs(){
   const q=norm($("#qA").value),cu=$("#cultA").value;
   const list=ASSOCS.filter(x=>{
     if(cu&&!(x.culturas||[]).includes(cu))return false;
-    return norm([x.nombre,pick(x,"desc"),(x.culturas||[]).join(" "),(x.ambitos||[]).map(aName).join(" ")].join(" ")).includes(q);
+    return norm([x.nombre,pick(x,"desc"),(x.culturas||[]).join(" "),ambsOf(x).map(aName).join(" "),(x.subambitos||[]).map(subName).join(" ")].join(" ")).includes(q);
   });
-  $("#assocs").innerHTML=list.length?list.map(x=>`<button class="card" data-i="${esc(x.id)}">
-    <div class="strip">${(x.ambitos||[]).map(i=>`<b style="background:${A(i)?A(i).col:"var(--line)"}"></b>`).join("")||"<b style='background:var(--line)'></b>"}</div>
-    <div class="row">${logoHtml(x)}<div><h3>${esc(x.nombre)}</h3>${x.ficticia?`<span class="fict">${t("fict")}</span>`:""}</div></div>
-    <div class="muted">${esc(pick(x,"desc"))}</div><div>${chips(x.culturas)}</div></button>`).join(""):`<div class="empty">${msg()}</div>`;
-  document.querySelectorAll(".card[data-i]").forEach(b=>b.onclick=()=>openAssoc(ASSOCS.find(x=>x.id===b.dataset.i)));
+  $("#assocs").innerHTML=list.length?list.map(assocCard).join(""):`<div class="empty">${msg()}</div>`;
 }
 function openAssoc(x){
   const d=$("#dlg");
   d.innerHTML=`<button class="x" aria-label="${t("close")}">×</button>
   <div class="row">${logoHtml(x)}<div><h2 style="margin:0">${esc(x.nombre)}</h2>${x.ficticia?`<span class="fict">${t("fict")}</span>`:""}</div></div>
   <p>${esc(pick(x,"desc"))}</p>
-  <h4>${t("scope")}</h4><div>${(x.ambitos||[]).map(aTag).join("")}</div>
+  <h4>${t("scope")}</h4><div>${ambsOf(x).map(aTag).join("")}</div>
+  ${(x.subambitos||[]).length?`<h4>${t("subsT")}</h4><div>${x.subambitos.map(subTag).join("")}</div>`:""}
   <h4>${t("cult")}</h4><div>${chips(x.culturas)}</div>
   <h4>${t("contact")}</h4><p>${x.email?`✉ <a href="mailto:${esc(x.email)}">${esc(x.email)}</a><br>`:""}${x.telefono?`☎ ${esc(x.telefono)}<br>`:""}${x.web?`🌐 <a href="${esc(safeUrl(x.web))}" target="_blank" rel="noopener">${t("web")}</a>`:""}</p>`;
   d.querySelector(".x").onclick=()=>d.close();
@@ -200,15 +213,16 @@ function openAssoc(x){
   d.showModal();
 }
 function renderMats(){
-  const q=norm($("#qM").value),am=+$("#ambM").value,cu=$("#cultM").value;
+  const q=norm($("#qM").value),av=$("#ambM").value,cu=$("#cultM").value;
   const list=MATS.filter(m=>{
-    if(am&&!(m.ambitos||[]).includes(am))return false;
+    if(av.startsWith("a:")&&!ambsOf(m).includes(+av.slice(2)))return false;
+    if(av.startsWith("s:")&&!(m.subambitos||[]).includes(av.slice(2)))return false;
     if(cu&&(m.culturas||[]).length&&!m.culturas.includes(cu))return false;
-    return norm([pick(m,"nombre"),pick(m,"resumen"),(m.ambitos||[]).map(aName).join(" "),(m.culturas||[]).join(" ")].join(" ")).includes(q);
+    return norm([pick(m,"nombre"),pick(m,"resumen"),ambsOf(m).map(aName).join(" "),(m.subambitos||[]).map(subName).join(" "),m.asociacion,(m.culturas||[]).join(" ")].join(" ")).includes(q);
   });
   $("#matBody").innerHTML=list.length?list.map(m=>`<tr>
     <td><a href="${esc(safeUrl(m.url))}" target="_blank" rel="noopener"><b>${esc(pick(m,"nombre"))}</b></a></td>
-    <td>${(m.ambitos||[]).map(aTag).join("")}</td><td>${chips(m.culturas)}</td><td>${esc(pick(m,"resumen"))}</td></tr>`).join(""):`<tr><td colspan="4" class="empty">${msg()}</td></tr>`;
+    <td>${ambsOf(m).map(aTag).join("")}</td><td>${(m.subambitos||[]).map(subTag).join("")}</td><td>${assocCell(m.asociacion)}</td><td>${chips(m.culturas)}</td><td>${esc(pick(m,"resumen"))}</td></tr>`).join(""):`<tr><td colspan="6" class="empty">${msg()}</td></tr>`;
 }
 function renderAmbitView(){
   if(!curAmbit)return;
@@ -222,11 +236,15 @@ function renderAmbitView(){
 }
 function renderSubView(){
   if(!curAmbit||!curSub)return;
-  const a=A(curAmbit),x=a.subs[curSub-1];
+  const a=A(curAmbit),x=a.subs[curSub-1],id=curAmbit+"-"+curSub;
   $("#subTitle").textContent=x[L];
   $("#subCrumb").textContent=a[L];$("#subCrumb").style.setProperty("--c",a.col);
   $("#backSub").textContent="← "+a[L];
   document.title=x[L]+" · "+t("title");
+  const none=`<div class="empty" style="grid-column:1/-1;text-align:left;padding:8px 0">${status==="loading"?t("loading"):t("empty2")}</div>`;
+  const ms=MATS.filter(m=>(m.subambitos||[]).includes(id)),as=ASSOCS.filter(y=>(y.subambitos||[]).includes(id));
+  $("#subMats").innerHTML=ms.length?ms.map(m=>`<a class="card" href="${esc(safeUrl(m.url))}" target="_blank" rel="noopener"><div class="strip"><b style="background:${a.col}"></b></div><h3 style="margin:6px 0 0;font-size:1.1rem">${esc(pick(m,"nombre"))}</h3><div class="muted">${esc(pick(m,"resumen"))}</div>${m.asociacion?`<div class="fict">${esc(m.asociacion)}</div>`:""}<div>${chips(m.culturas)}</div></a>`).join(""):none;
+  $("#subAssocs").innerHTML=as.length?as.map(assocCard).join(""):none;
 }
 function route(){
   const h=location.hash.slice(1),m=h.match(/^ambito-([1-5])(?:-(\d{1,2}))?$/);
@@ -237,10 +255,55 @@ function route(){
   show(curSub?"subV":m?"ambV":h==="materialak"?"mats":h==="diagnostikoa"?"diagV":"home");
   if(!m)document.title=t("title");
 }
-function renderAll(){renderStatic();renderAssocs();renderMats();renderAmbitView();renderSubView()}
+/* ===== Diagnóstico: cuestionario ===== */
+const DQ=[
+ {s:["1-1"],eu:"Ikastetxeko irakasleek aniztasunari eta arrazakeriaren aurkako hezkuntzari buruzko prestakuntza jaso dute?",es:"¿El profesorado del centro ha recibido formación sobre diversidad y educación antirracista?"},
+ {s:["1-3","1-4"],eu:"Benetako kasuak aztertzen dituzue eta jardunbide egokiak partekatzen dituzue irakasleen artean?",es:"¿Analizáis casos reales y compartís buenas prácticas entre el profesorado?"},
+ {s:["1-2","2-2"],eu:"Familiekin tailerrak egiten dituzue eta familia migratuek ikastetxeko bizitzan parte hartzen dute?",es:"¿Hacéis talleres con familias y las familias migrantes participan en la vida del centro?"},
+ {s:["2-1"],eu:"Ikasle berrientzako harrera-plana dago?",es:"¿Existe un plan de acogida para el alumnado que llega nuevo?"},
+ {s:["2-3","2-4","2-5"],eu:"Ikasleen arteko topaketak, kultura arteko bitartekaritza eta komunitate-proiektuak egiten dira?",es:"¿Se organizan encuentros entre alumnado, mediación intercultural y proyectos con la comunidad?"},
+ {s:["3-2","3-6"],eu:"Gertaera arrazistei erantzuteko protokoloa eta gertaeren jarraipena dituzue?",es:"¿Tenéis un protocolo para actuar ante incidentes racistas y un seguimiento de los incidentes?"},
+ {s:["3-1","3-3","3-7"],eu:"Arrazakeriaren prebentzioa lantzen da (ikasle laguntzaileak, patio inklusiboak, kohesio-dinamikak)?",es:"¿Se trabaja la prevención del racismo (alumnado ayudante, patios inclusivos, dinámicas de cohesión)?"},
+ {s:["3-4","3-5"],eu:"Gatazkak elkarrizketaren bidez konpontzen dira eta kaltetutako pertsonei laguntza ematen zaie?",es:"¿Los conflictos se resuelven mediante el diálogo y se acompaña a las personas afectadas?"},
+ {s:["4-1","4-2","4-3"],eu:"Materialek, curriculumak eta liburutegiak kultura-aniztasuna islatzen dute?",es:"¿Los materiales, el currículo y la biblioteca reflejan la diversidad cultural?"},
+ {s:["4-4","4-5","4-6","4-7","4-8"],eu:"Ikastetxeko kulturak (hizkuntzak, espazioak, egutegia, arauak, proiektuak) aniztasuna aintzat hartzen du?",es:"¿La cultura del centro (lenguas, espacios, calendario, normas, proyectos) tiene en cuenta la diversidad?"},
+ {s:["5-1","5-2","5-3","5-4"],eu:"Talde eragilea edo batzordea dago, eta jarduketa-plana eta ardurak definituta daude?",es:"¿Hay un grupo motor o comisión, y un plan de actuación con responsabilidades definidas?"},
+ {s:["5-5","5-6","5-7","5-8"],eu:"Helburuak, baliabideak eta denborak planifikatuta daude eta adierazleekin ebaluatzen da?",es:"¿Hay objetivos, recursos y tiempos planificados y se evalúa con indicadores?"}
+];
+const DOPT={eu:["Bai, ondo garatuta dago","Zati batean edo hasi gara","Ez, oraindik ez / ez dakit"],es:["Sí, está bien desarrollado","En parte o estamos empezando","No todavía / no lo sé"]};
+let dStep=0,dAns=[];
+function renderDiag(){
+  const box=$("#dq");
+  if(dStep<DQ.length){
+    const q=DQ[dStep];
+    box.innerHTML=`<p class="muted">${t("diagTxt")}</p>
+      <div class="prog"><i style="width:${dStep/DQ.length*100}%"></i></div>
+      <p class="muted" style="margin:8px 0 0">${t("question")} ${dStep+1} / ${DQ.length}</p>
+      <h2 style="margin:6px 0 18px">${esc(q[L])}</h2>
+      <div class="opts">${DOPT[L].map((o,i)=>`<button class="opt" data-v="${i}">${esc(o)}</button>`).join("")}</div>
+      ${dStep?`<button class="back" id="dPrev">${t("prev")}</button>`:""}`;
+    box.querySelectorAll(".opt").forEach(b=>b.onclick=()=>{dAns[dStep]=+b.dataset.v;dStep++;renderDiag();scrollTo({top:0})});
+    const p=$("#dPrev");if(p)p.onclick=()=>{dStep--;renderDiag()};
+    return;
+  }
+  const need={};
+  DQ.forEach((q,i)=>q.s.forEach(id=>need[id]=dAns[i]));
+  const ranked=Object.entries(need).filter(e=>e[1]>0).sort((a,b)=>b[1]-a[1]).slice(0,6);
+  const bars=AMBITS.map(a=>{const e=Object.entries(need).filter(([id])=>subAmb(id)===a.id);return{a,p:e.length?Math.round(e.reduce((n,x)=>n+x[1],0)/(e.length*2)*100):0}});
+  box.innerHTML=`<div class="prog"><i style="width:100%"></i></div>
+    <h2>${t("resultH")}</h2>
+    <h3>${t("recoH")}</h3>
+    ${ranked.length?`<div class="subs" style="margin-top:12px">${ranked.map(([id,n])=>{const a=A(subAmb(id));return`<a class="sub" href="#ambito-${id}" style="--c:${a.col}"><i>${id.replace("-",".")}</i>${esc(subName(id))}<small>${esc(a[L])} · ${n===2?t("prio"):t("reinf")}</small></a>`}).join("")}</div>`:`<p>${t("allGood")}</p>`}
+    <h3 style="margin-top:32px">${t("byAmb")} <span class="muted" style="font-size:.85rem;font-weight:400">(${t("gap")})</span></h3>
+    ${bars.map(x=>`<a class="bar2" href="#ambito-${x.a.id}" style="--c:${x.a.col}"><span>${esc(x.a[L])}</span><div class="meter"><i style="width:${x.p}%"></i></div><b>${x.p}%</b></a>`).join("")}
+    <button class="btn ghost" id="dRe" style="margin-top:20px">${t("restart")}</button>`;
+  $("#dRe").onclick=()=>{dStep=0;dAns=[];renderDiag();scrollTo({top:0})};
+}
+function renderAll(){renderStatic();renderAssocs();renderMats();renderAmbitView();renderSubView();renderDiag()}
 
 /* ===== 6) Eventos ===== */
 $("#langBtn").onclick=()=>{L=L==="eu"?"es":"eu";renderAll()};
+document.addEventListener("click",e=>{const c=e.target.closest("[data-i]");if(c){const a=ASSOCS.find(x=>x.id===c.dataset.i);if(a)openAssoc(a)}});
 $("#brandLink").onclick=e=>{e.preventDefault();if(location.hash&&location.hash!=="#")location.hash="";else scrollTo({top:0,behavior:"smooth"})};
 $("#goMat").onclick=()=>{location.hash="materialak"};
 $("#goDiag").onclick=()=>{location.hash="diagnostikoa"};
