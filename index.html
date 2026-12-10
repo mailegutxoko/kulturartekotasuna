@@ -3,14 +3,14 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Kulturartekotasuna ikastetxeetan</title>
+<title>Kulturartekotasuna</title>
 <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:wght@600;800&family=Figtree:wght@400;600;700&display=swap" rel="stylesheet">
 <link rel="stylesheet" href="styles.css">
 </head>
 <body>
 <header>
-  <div class="brand"><span class="mark"><i></i><i></i><i></i><i></i></span><span data-t="site">Kulturartekotasuna ikastetxeetan</span></div>
+  <div class="brand"><span class="mark"><i></i><i></i><i></i><i></i></span><span data-t="site">Kulturartekotasuna</span></div>
   <button class="lang" id="langBtn" aria-label="Hizkuntza / Idioma">Castellano</button>
 </header>
 
@@ -19,7 +19,7 @@
 <section id="home">
   <div class="hero">
     <div>
-      <h1 data-t="title">Kulturartekotasuna ikastetxeetan</h1>
+      <h1 data-t="title">Kulturartekotasuna</h1>
       <p data-t="intro">Ikastetxeetan kulturartekotasuna eta arrazakeriaren aurkako hezkuntza lantzeko baliabideak, diagnostikoa eta elkarteak.</p>
       <div class="big">
         <button id="goMat" data-t="materials">Materialak</button>
@@ -65,6 +65,20 @@
 </section>
 </main>
 
+<section id="ambV" class="hide" style="max-width:1080px;margin:0 auto;padding:0 16px 60px">
+  <button class="back" data-t="back">← Hasiera</button>
+  <div class="row" style="margin:18px 0"><i class="sh" id="ambShape"></i><h1 class="page-title" id="ambTitle" style="margin:0"></h1></div>
+  <p class="muted" id="ambLong" style="font-size:1.1rem;margin:0 0 6px"></p>
+  <div class="subs" id="subs"></div>
+</section>
+
+<section id="subV" class="hide" style="max-width:1080px;margin:0 auto;padding:0 16px 60px">
+  <button class="back" id="backSub"></button>
+  <div style="margin-top:18px"><span class="tag" id="subCrumb"></span></div>
+  <h1 class="page-title" id="subTitle" style="margin-top:8px"></h1>
+  <p class="muted" data-t="soon">Atal hau laster garatuko da.</p>
+</section>
+
 <dialog id="dlg"></dialog>
 <footer><span data-t="foot"></span></footer>
 
@@ -72,6 +86,7 @@
 import {initializeApp} from "https://www.gstatic.com/firebasejs/10.12.2/firebase-app.js";
 import {getFirestore,collection,onSnapshot} from "https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js";
 
+/* ===== 1) PEGA AQUÍ TU CONFIGURACIÓN DE FIREBASE (Configuración del proyecto > Tus apps > Web) ===== */
 const firebaseConfig = {
   apiKey: "AIzaSyC2UakHZ6qeZDlaDzSgjajrlFORxLY9zZo",
   authDomain: "kulturartekotasuna-4537b.firebaseapp.com",
@@ -84,19 +99,29 @@ const firebaseConfig = {
 
 /* ===== 2) Constantes ===== */
 const AMBITS=[
- {id:1,col:"var(--c1)",eu:"Komunitatearen prestakuntza",es:"Formación de la comunidad"},
- {id:2,col:"var(--c2)",eu:"Ekitatea eta parte-hartzea",es:"Equidad y participación"},
- {id:3,col:"var(--c3)",eu:"Gertaera arrazistei erantzuna",es:"Incidentes racistas"},
- {id:4,col:"var(--c4)",eu:"Eskola-kultura eta curriculuma",es:"Cultura escolar y currículum"},
- {id:5,col:"var(--c5)",eu:"Instituzionalizazioa eta iraunkortasuna",es:"Institucionalización y sostenibilidad"}
-];
+ {id:1,col:"var(--c1)",eu:"Formakuntza",es:"Formación",
+  long:{eu:"Irakasleen prestakuntza",es:"Formación del profesorado"},
+  subs:[["Prestakuntza eta sentsibilizazioa","Formación y sensibilización"],["Familiekin tailerrak","Talleres con familias"],["Benetako kasuen azterketa","Análisis de casos reales"],["Jardunbide egokien trukea","Intercambio de buenas prácticas"]]},
+ {id:2,col:"var(--c2)",eu:"Komunitatearen partehartzea",es:"Participación de la comunidad",
+  long:{eu:"Ekitatea, partehartzea eta komunitatea",es:"Equidad, participación y comunidad"},
+  subs:[["Harrera eta inklusioa","Acogida e inclusión"],["Familien partehartzea","Participación de las familias"],["Ikasleen arteko topaketak","Encuentro entre alumnado"],["Kultura arteko bitartekaritza","Mediación intercultural"],["Komunitate-proiektuak","Proyectos comunitarios"]]},
+ {id:3,col:"var(--c3)",eu:"Gertaerei erantzuna",es:"Respuesta a incidentes",
+  long:{eu:"Bizikidetza, prebentzioa eta gatazken kudeaketa",es:"Convivencia, prevención y gestión de conflictos"},
+  subs:[["Arrazakeriaren prebentzioa","Prevención del racismo"],["Jarduketa-protokoloa","Protocolo de actuación"],["Kohesioa eta ikasle laguntzailea","Cohesión y alumnado ayudante"],["Elkarrizketa eta gatazken konponbidea","Diálogo y resolución de conflictos"],["Kaltetutako pertsonei laguntza","Acompañamiento a personas afectadas"],["Gertaeren jarraipena","Seguimiento de incidentes"],["Patio inklusiboak","Patios inclusivos"]]},
+ {id:4,col:"var(--c4)",eu:"Ikastetxeko kultura eta Curriculuma",es:"Cultura escolar y Curriculum",
+  long:{eu:"Ikastetxeko kultura, curriculuma eta hezkuntza-praktikak",es:"Cultura escolar, currículo y prácticas educativas"},
+  subs:[["Material didaktikoak","Materiales didácticos"],["Curriculuma eta erreferente anitzak","Currículo y referentes diversos"],["Kultura arteko liburutegia","Biblioteca intercultural"],["Jatorrizko hizkuntzak","Lenguas de origen"],["Eskola-espazio inklusiboak","Espacios escolares inclusivos"],["Kultura arteko egutegia","Calendario intercultural"],["Bizikidetza-arauak","Normas de convivencia"],["Kultura arteko proiektuak","Proyectos interculturales"]]},
+ {id:5,col:"var(--c5)",eu:"Lidergotza eta jasangarritasuna",es:"Liderazgo y sostenibilidad",
+  long:{eu:"Instituzionalizazioa, lidergotza eta jasangarritasuna",es:"Institucionalización, liderazgo y sostenibilidad"},
+  subs:[["Talde eragilea eta batzordea","Grupo motor y comisión"],["Jarduketa-plana","Plan de actuación"],["Ikastetxeko dokumentuak","Documentos del centro"],["Erreferenteak eta ardurak","Referentes y responsabilidades"],["Helburuak eta plangintza","Objetivos y planificación"],["Baliabideak eta denborak","Recursos y tiempos"],["Adierazleak eta jarraipena","Indicadores y seguimiento"],["Ebaluazioa eta hobekuntza","Evaluación y mejora"]]}
+].map(a=>({...a,eu:a.eu,es:a.es,subs:a.subs.map(x=>({eu:x[0],es:x[1]}))}));
 const T={
- eu:{site:"Kulturartekotasuna ikastetxeetan",title:"Kulturartekotasuna ikastetxeetan",intro:"Ikastetxeetan kulturartekotasuna eta arrazakeriaren aurkako hezkuntza lantzeko baliabideak, diagnostikoa eta elkarteak.",materials:"Materialak",diag:"Diagnostikoa",ambitsH:"Esparruak",assocH:"Elkarteak",back:"← Hasiera",th1:"Materiala",th2:"Esparrua",th3:"Kultura",th4:"Laburpena",searchA:"Bilatu izena, deskribapena edo etiketa...",searchM:"Bilatu materialak...",allA:"Esparru guztiak",allC:"Kultura guztiak",allCtag:"Kultura guztiak",none:"Ez da emaitzarik aurkitu.",loading:"Kargatzen...",err:"Ezin izan dira datuak kargatu. Saiatu berriro geroago.",foot:"",fict:"Fikziozkoa",contact:"Kontaktua",scope:"Lantzen duen esparrua",cult:"Espezializazio kulturala",web:"Webgunea",close:"Itxi",lang:"Castellano",diagTxt:"Atal hau prestatzen ari gara. Bitartean, irakasleen autoebaluazioa erabil dezakezu.",autoeval:"Irakasle autoebaluazioa",src:"Iturria: Hezkuntza Saila / Bizilab, CC BY-NC 4.0."},
- es:{site:"Interculturalidad en los centros",title:"Interculturalidad en los centros",intro:"Recursos, diagnóstico y asociaciones para trabajar la interculturalidad y la educación antirracista en los centros educativos.",materials:"Materiales",diag:"Diagnóstico",ambitsH:"Ámbitos",assocH:"Asociaciones",back:"← Inicio",th1:"Material",th2:"Ámbito",th3:"Cultura",th4:"Resumen",searchA:"Busca por nombre, descripción o etiqueta...",searchM:"Buscar materiales...",allA:"Todos los ámbitos",allC:"Todas las culturas",allCtag:"Todas las culturas",none:"No se han encontrado resultados.",loading:"Cargando...",err:"No se han podido cargar los datos. Inténtalo de nuevo más tarde.",foot:"",fict:"Ficticia",contact:"Contacto",scope:"Ámbito que trabaja",cult:"Especialización cultural",web:"Sitio web",close:"Cerrar",lang:"Euskara",diagTxt:"Estamos preparando este apartado. Mientras tanto, puedes usar la autoevaluación del profesorado.",autoeval:"Autoevaluación del profesorado",src:"Fuente: Departamento de Educación / Bizilab, CC BY-NC 4.0."}
+ eu:{site:"Kulturartekotasuna",title:"Kulturartekotasuna",intro:"Ikastetxeetan kulturartekotasuna eta arrazakeriaren aurkako hezkuntza lantzeko baliabideak, diagnostikoa eta elkarteak.",materials:"Materialak",diag:"Diagnostikoa",ambitsH:"Esparruak",assocH:"Elkarteak",back:"← Hasiera",th1:"Materiala",th2:"Esparrua",th3:"Kultura",th4:"Laburpena",searchA:"Bilatu izena, deskribapena edo etiketa...",searchM:"Bilatu materialak...",allA:"Esparru guztiak",allC:"Kultura guztiak",allCtag:"Kultura guztiak",none:"Ez da emaitzarik aurkitu.",loading:"Kargatzen...",soon:"Atal hau laster garatuko da.",err:"Ezin izan dira datuak kargatu. Saiatu berriro geroago.",foot:"",fict:"Fikziozkoa",contact:"Kontaktua",scope:"Lantzen duen esparrua",cult:"Espezializazio kulturala",web:"Webgunea",close:"Itxi",lang:"Castellano",diagTxt:"Atal hau prestatzen ari gara. Bitartean, irakasleen autoebaluazioa erabil dezakezu.",autoeval:"Irakasle autoebaluazioa",src:"Iturria: Hezkuntza Saila / Bizilab, CC BY-NC 4.0."},
+ es:{site:"Kulturartekotasuna",title:"Kulturartekotasuna",intro:"Recursos, diagnóstico y asociaciones para trabajar la interculturalidad y la educación antirracista en los centros educativos.",materials:"Materiales",diag:"Diagnóstico",ambitsH:"Ámbitos",assocH:"Asociaciones",back:"← Inicio",th1:"Material",th2:"Ámbito",th3:"Cultura",th4:"Resumen",searchA:"Busca por nombre, descripción o etiqueta...",searchM:"Buscar materiales...",allA:"Todos los ámbitos",allC:"Todas las culturas",allCtag:"Todas las culturas",none:"No se han encontrado resultados.",loading:"Cargando...",soon:"Esta sección se desarrollará próximamente.",err:"No se han podido cargar los datos. Inténtalo de nuevo más tarde.",foot:"",fict:"Ficticia",contact:"Contacto",scope:"Ámbito que trabaja",cult:"Especialización cultural",web:"Sitio web",close:"Cerrar",lang:"Euskara",diagTxt:"Estamos preparando este apartado. Mientras tanto, puedes usar la autoevaluación del profesorado.",autoeval:"Autoevaluación del profesorado",src:"Fuente: Departamento de Educación / Bizilab, CC BY-NC 4.0."}
 };
 
 /* ===== 3) Estado y utilidades ===== */
-let L="eu",ambit=0,ASSOCS=[],MATS=[],status="loading"; // loading | ok | error
+let L="eu",curAmbit=0,curSub=0,ASSOCS=[],MATS=[],status="loading"; // loading | ok | error
 try{L=localStorage.getItem("lang")||"eu"}catch(e){}
 const $=s=>document.querySelector(s);
 const t=k=>T[L][k];
@@ -131,7 +156,7 @@ function load(){
 }
 
 /* ===== 5) Render ===== */
-function show(id){["home","mats","diagV"].forEach(s=>$("#"+s).classList.toggle("hide",s!==id));scrollTo(0,0)}
+function show(id){["home","mats","diagV","ambV","subV"].forEach(s=>$("#"+s).classList.toggle("hide",s!==id));scrollTo(0,0)}
 function fillSelect(sel,first,items){
   const v=sel.value;
   sel.innerHTML=`<option value="">${esc(first)}</option>`+items.map(i=>`<option value="${esc(i[0])}">${esc(i[1])}</option>`).join("");
@@ -147,14 +172,13 @@ function renderStatic(){
   fillSelect($("#cultA"),t("allC"),cults);
   fillSelect($("#cultM"),t("allC"),cults);
   fillSelect($("#ambM"),t("allA"),AMBITS.map(a=>[a.id,a[L]]));
-  $("#ambits").innerHTML=AMBITS.map(a=>`<button class="ambit ${ambit===a.id?"on":""}" data-id="${a.id}" style="--c:${a.col}"><i class="sh s${a.id}"></i>${esc(a[L])}</button>`).join("");
-  document.querySelectorAll(".ambit").forEach(b=>b.onclick=()=>{const id=+b.dataset.id;ambit=ambit===id?0:id;renderStatic();renderAssocs();$("#assocs").scrollIntoView({behavior:"smooth",block:"start"})});
+  $("#ambits").innerHTML=AMBITS.map(a=>`<button class="ambit" data-id="${a.id}" style="--c:${a.col}"><i class="sh s${a.id}"></i>${esc(a[L])}</button>`).join("");
+  document.querySelectorAll(".ambit").forEach(b=>b.onclick=()=>{location.hash="ambito-"+b.dataset.id});
 }
 const msg=()=>status==="loading"?t("loading"):status==="error"?t("err"):t("none");
 function renderAssocs(){
   const q=norm($("#qA").value),cu=$("#cultA").value;
   const list=ASSOCS.filter(x=>{
-    if(ambit&&!(x.ambitos||[]).includes(ambit))return false;
     if(cu&&!(x.culturas||[]).includes(cu))return false;
     return norm([x.nombre,pick(x,"desc"),(x.culturas||[]).join(" "),(x.ambitos||[]).map(aName).join(" ")].join(" ")).includes(q);
   });
@@ -187,13 +211,41 @@ function renderMats(){
     <td><a href="${esc(safeUrl(m.url))}" target="_blank" rel="noopener"><b>${esc(pick(m,"nombre"))}</b></a></td>
     <td>${(m.ambitos||[]).map(aTag).join("")}</td><td>${chips(m.culturas)}</td><td>${esc(pick(m,"resumen"))}</td></tr>`).join(""):`<tr><td colspan="4" class="empty">${msg()}</td></tr>`;
 }
-function renderAll(){renderStatic();renderAssocs();renderMats()}
+function renderAmbitView(){
+  if(!curAmbit)return;
+  const a=A(curAmbit),sh=$("#ambShape");
+  $("#ambTitle").textContent=a[L];
+  $("#ambLong").textContent=a.long[L];
+  sh.className="sh s"+a.id;sh.style.setProperty("--c",a.col);
+  $("#subs").innerHTML=a.subs.map((x,i)=>`<button class="sub" style="--c:${a.col}" data-s="${i+1}"><i>${i+1}</i>${esc(x[L])}</button>`).join("");
+  document.querySelectorAll(".sub").forEach(b=>b.onclick=()=>{location.hash="ambito-"+a.id+"-"+b.dataset.s});
+  document.title=a[L]+" · "+t("title");
+}
+function renderSubView(){
+  if(!curAmbit||!curSub)return;
+  const a=A(curAmbit),x=a.subs[curSub-1];
+  $("#subTitle").textContent=x[L];
+  $("#subCrumb").textContent=a[L];$("#subCrumb").style.setProperty("--c",a.col);
+  $("#backSub").textContent="← "+a[L];
+  document.title=x[L]+" · "+t("title");
+}
+function route(){
+  const h=location.hash.slice(1),m=h.match(/^ambito-([1-5])(?:-(\d{1,2}))?$/);
+  curAmbit=m?+m[1]:0;
+  curSub=m&&m[2]&&A(curAmbit).subs[+m[2]-1]?+m[2]:0;
+  if(m)renderAmbitView();
+  if(curSub)renderSubView();
+  show(curSub?"subV":m?"ambV":h==="materialak"?"mats":h==="diagnostikoa"?"diagV":"home");
+  if(!m)document.title=t("title");
+}
+function renderAll(){renderStatic();renderAssocs();renderMats();renderAmbitView();renderSubView()}
 
 /* ===== 6) Eventos ===== */
 $("#langBtn").onclick=()=>{L=L==="eu"?"es":"eu";try{localStorage.setItem("lang",L)}catch(e){}renderAll()};
-$("#goMat").onclick=()=>show("mats");
-$("#goDiag").onclick=()=>show("diagV");
-document.querySelectorAll(".back").forEach(b=>b.onclick=()=>show("home"));
+$("#goMat").onclick=()=>{location.hash="materialak"};
+$("#goDiag").onclick=()=>{location.hash="diagnostikoa"};
+document.querySelectorAll(".back:not(#backSub)").forEach(b=>b.onclick=()=>{location.hash=""});
+$("#backSub").onclick=()=>{location.hash="ambito-"+curAmbit};
 ["#qA","#cultA"].forEach(s=>$(s).addEventListener("input",renderAssocs));
 ["#qM","#ambM","#cultM"].forEach(s=>$(s).addEventListener("input",renderMats));
 
@@ -201,7 +253,9 @@ document.querySelectorAll(".back").forEach(b=>b.onclick=()=>show("home"));
 (function(){const K=["var(--c1)","var(--c2)","var(--c3)","var(--c4)","var(--c5)"],B=["50%","14px","50% 0","50% 50% 0 0","0 50% 50% 0","8px"];
 $("#mosaic").innerHTML=Array.from({length:16},(_,n)=>`<i style="--n:${n};--k:${K[(n*3+(n>>2))%5]};--b:${B[(n*5+(n>>1))%6]}"></i>`).join("")})();
 
+addEventListener("hashchange",route);
 renderAll();
+route();
 await load();
 renderAll();
 </script>
