@@ -56,7 +56,7 @@ input:focus,select:focus,textarea:focus{border-color:var(--pri);outline:none}
 .fict{font-size:.74rem;color:var(--mut);font-style:italic}
 .muted{color:var(--mut)}
 .wrap{overflow-x:auto;border:2px solid var(--line);border-radius:var(--r);background:var(--card)}
-table{width:100%;border-collapse:collapse;min-width:640px}
+table{width:100%;border-collapse:collapse;min-width:860px}
 th,td{padding:16px;border-bottom:1px solid var(--line);text-align:left;vertical-align:top}
 tr:last-child td{border-bottom:0}
 th{background:var(--soft);font-size:.9rem}
@@ -115,3 +115,23 @@ footer{text-align:center;color:var(--mut);font-size:.85rem;padding:24px}
 .sub:hover::before{background:rgba(255,255,255,.35)}
 .row .sh.s4{margin-top:0}
 #ambShape{flex:none}
+
+/* ===== Diagnóstico, listas y subámbitos en el admin ===== */
+a.card,a.sub,a.bar2{text-decoration:none}
+a.card{color:inherit}
+.sub small{font-size:.8rem;font-weight:600;color:var(--mut);transition:color .15s}
+.sub:hover small{color:#fff}
+.prog{height:8px;background:var(--soft);border-radius:99px;overflow:hidden;margin:18px 0 0}
+.prog i{display:block;height:100%;background:var(--pri);border-radius:99px;transition:width .3s}
+.opts{display:grid;gap:10px;max-width:640px}
+.opt{padding:16px 20px;font:inherit;font-weight:700;text-align:left;background:var(--card);color:var(--ink);border:2px solid var(--line);border-radius:var(--r);cursor:pointer;transition:.15s}
+.opt:hover{border-color:var(--pri);transform:translateX(4px)}
+.bar2{display:grid;grid-template-columns:minmax(150px,260px) 1fr 52px;gap:14px;align-items:center;padding:8px 0;color:var(--ink);font-weight:600}
+.bar2:hover span{color:var(--c)}
+.bar2 b{text-align:right}
+.meter{height:14px;background:var(--soft);border-radius:99px;overflow:hidden}
+.meter i{display:block;height:100%;background:var(--c);border-radius:99px}
+@media(max-width:600px){.bar2{grid-template-columns:1fr 52px}.bar2 .meter{grid-column:1/-1;order:3}}
+.grp{border-left:6px solid var(--c);padding:6px 0 6px 12px;margin:10px 0}
+.grp>b{display:block;margin-bottom:6px;font-size:.9rem}
+.alink{background:none;border:0;padding:0;font:inherit;font-weight:700;color:var(--pri);text-decoration:underline;text-underline-offset:3px;cursor:pointer;text-align:left}
