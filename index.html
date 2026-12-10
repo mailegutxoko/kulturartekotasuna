@@ -132,7 +132,7 @@ const aName=id=>A(id)?A(id)[L]:"";
 const pick=(o,k)=>o[k+"_"+L]||o[k+"_eu"]||o[k+"_es"]||"";
 const aTag=i=>A(i)?`<span class="tag" style="--c:${A(i).col}">${esc(aName(i))}</span>`:"";
 const chips=cs=>(cs&&cs.length?cs:[null]).map(c=>`<span class="tag c">${esc(c??t("allCtag"))}</span>`).join("");
-const logoHtml=x=>/^https?:\/\//i.test(x.logo||"")?`<div class="logo"><img src="${esc(x.logo)}" alt="" loading="lazy"></div>`:`<div class="logo" style="background:${esc(x.color||"#2b2d8f")}">${esc(x.logo||(x.nombre||"?")[0])}</div>`;
+const logoHtml=x=>/^https?:\/\//i.test(x.logo||"")?`<div class="logo pic"><img src="${esc(x.logo)}" alt="" loading="lazy"></div>`:`<div class="logo" style="background:${esc(x.color||"#2b2d8f")}">${esc(x.logo||(x.nombre||"?")[0])}</div>`;
 const allCultures=()=>[...new Set([...ASSOCS,...MATS].flatMap(x=>x.culturas||[]))].sort((a,b)=>a.localeCompare(b));
 
 /* ===== 4) Carga desde Firestore ===== */
