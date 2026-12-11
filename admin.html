@@ -31,6 +31,7 @@
     <div class="tabs">
       <button class="btn" id="tabA">Asociaciones</button>
       <button class="btn off" id="tabM">Materiales</button>
+      <button class="btn off" id="tabN">Noticias</button>
     </div>
     <div class="bar">
       <h2 id="listTitle"></h2>
@@ -89,6 +90,17 @@ const SCHEMA={
    {k:"web",l:"Sitio web",t:"url"},
    {k:"subambitos",l:"Subámbitos que trabaja",t:"subs",h:"Puedes marcar varios. El ámbito se asigna automáticamente."},
    {k:"culturas",l:"Culturas en las que está especializada",t:"tags",h:"Separadas por comas: Amazigh, Latinoamérica, Gitana..."}
+  ]},
+ noticias:{title:"Noticias",single:"noticia",
+  name:x=>x.titulo,sub:x=>[x.fecha,x.fuente].filter(Boolean).join(" · "),
+  sort:(p,q)=>(q.fecha||"").localeCompare(p.fecha||""),
+  fields:[
+   {k:"url",l:"Dirección (URL) de la noticia",t:"newsurl",req:1,h:"Pega el enlace y pulsa «Obtener datos»: se rellenan solos el título, la descripción, la imagen, el medio y la fecha. Puedes corregirlos."},
+   {k:"titulo",l:"Título",t:"text",req:1},
+   {k:"descripcion",l:"Descripción",t:"area"},
+   {k:"imagen",l:"Imagen (URL)",t:"url"},
+   {k:"fuente",l:"Medio / fuente",t:"text"},
+   {k:"fecha",l:"Fecha",t:"date"}
   ]},
  materiales:{title:"Materiales",single:"material",
   name:x=>x.nombre_eu||x.nombre_es,sub:x=>x.nombre_es&&x.nombre_eu?x.nombre_es:(x.resumen_es||""),
@@ -158,6 +170,7 @@ async function go(c){
   cur=c;
   $("#tabA").classList.toggle("off",c!=="asociaciones");
   $("#tabM").classList.toggle("off",c!=="materiales");
+  $("#tabN").classList.toggle("off",c!=="noticias");
   $("#listTitle").textContent=SCHEMA[c].title;
   $("#q").value="";
   await refresh();
@@ -166,14 +179,14 @@ async function refresh(){
   $("#list").innerHTML='<p class="muted">Cargando...</p>';
   try{
     const s=await getDocs(collection(db,cur));
-    items=s.docs.map(d=>({id:d.id,...d.data()})).sort((a,b)=>(SCHEMA[cur].name(a)||"").localeCompare(SCHEMA[cur].name(b)||""));
+    items=s.docs.map(d=>({id:d.id,...d.data()})).sort(SCHEMA[cur].sort||((a,b)=>(SCHEMA[cur].name(a)||"").localeCompare(SCHEMA[cur].name(b)||"")));
     renderList();
   }catch(e){console.error(e);$("#list").innerHTML='<p class="err">Error al leer la base de datos ('+esc(e.code||e.message)+').</p>'}
 }
 function renderList(){
   const q=$("#q").value.toLowerCase(),S=SCHEMA[cur];
   const l=items.filter(x=>JSON.stringify(x).toLowerCase().includes(q));
-  $("#seedBtn").classList.toggle("hide",items.length>0);
+  $("#seedBtn").classList.toggle("hide",items.length>0||!SEED[cur]);
   $("#list").innerHTML=l.length?l.map(x=>`<div class="item"><div class="info"><b>${esc(S.name(x))}</b><span class="muted">${esc(S.sub(x)).slice(0,110)}</span></div>
     <div class="acts"><button class="btn ghost sm" data-e="${esc(x.id)}">Editar</button><button class="btn ghost danger sm" data-d="${esc(x.id)}">Eliminar</button></div></div>`).join(""):`<p class="muted">${items.length?"Sin resultados.":"Todavía no hay ningún elemento."}</p>`;
   document.querySelectorAll("[data-e]").forEach(b=>b.onclick=()=>openForm(items.find(x=>x.id===b.dataset.e)));
@@ -181,12 +194,14 @@ function renderList(){
 }
 $("#tabA").onclick=()=>go("asociaciones");
 $("#tabM").onclick=()=>go("materiales");
+$("#tabN").onclick=()=>go("noticias");
 $("#q").oninput=renderList;
 $("#addBtn").onclick=()=>openForm(null);
 
 /* ===== Formulario (añadir / editar) ===== */
 function field(f,v){
   const id="f_"+f.k,lab=`<label class="l" for="${id}">${f.l}${f.req?" *":""}</label>`,h=f.h?`<div class="hint">${f.h}</div>`:"";
+  if(f.t==="newsurl")return lab+`<input type="url" id="${id}" value="${esc(v)}" placeholder="https://..."><div style="margin-top:8px"><button type="button" class="btn ghost sm" id="nGo">Obtener datos</button> <span id="nMsg" class="muted"></span></div>`+h;
   if(f.t==="assoc")return lab+`<input type="text" id="${id}" value="${esc(v)}" list="dl_asoc" autocomplete="off" placeholder="Empieza a escribir o despliega la lista..."><datalist id="dl_asoc">${assocNames.map(n=>`<option value="${esc(n)}">`).join("")}</datalist>`+h;
   if(f.t==="area")return lab+`<textarea id="${id}" rows="3">${esc(v)}</textarea>`+h;
   if(f.t==="color")return lab+`<input type="color" id="${id}" value="${esc(v||f.d)}">`+h;
@@ -229,7 +244,44 @@ async function openForm(x){
       d.close();toast("Guardado");await refresh();
     }catch(err){console.error(err);$("#ferr").textContent="No se pudo guardar ("+(err.code||err.message)+")";$("#fs").disabled=false}
   };
+  if(cur==="noticias")wireNews();
   d.showModal();
+}
+
+/* ===== Noticias: sacar los datos de una URL ===== */
+async function getMeta(url){
+  // 1) Microlink (servicio gratuito con CORS, límite diario)
+  try{
+    const r=await fetch("https://api.microlink.io/?url="+encodeURIComponent(url));
+    const j=await r.json();
+    if(j.status==="success"&&j.data&&j.data.title){const m=j.data;
+      return{titulo:m.title||"",descripcion:m.description||"",imagen:(m.image&&m.image.url)||"",fuente:m.publisher||"",fecha:m.date||""}}
+  }catch(e){console.warn("Microlink:",e)}
+  // 2) Alternativa: leer la página a través de un proxy y buscar sus etiquetas Open Graph
+  const r=await fetch("https://api.allorigins.win/get?url="+encodeURIComponent(url));
+  const j=await r.json();
+  const doc=new DOMParser().parseFromString(j.contents||"","text/html");
+  const m=p=>{const e=doc.querySelector(`meta[property="${p}"],meta[name="${p}"]`);return e&&e.content||""};
+  let img=m("og:image");try{if(img)img=new URL(img,url).href}catch(e){}
+  return{titulo:m("og:title")||doc.title||"",descripcion:m("og:description")||m("description"),imagen:img,fuente:m("og:site_name"),fecha:m("article:published_time")||m("date")}
+}
+function wireNews(){
+  const msg=(t,err)=>{const m=$("#nMsg");m.textContent=t;m.className=err?"err":"muted"};
+  const run=async()=>{
+    const url=$("#f_url").value.trim();
+    if(!/^https?:\/\//i.test(url))return msg("Escribe una dirección que empiece por http:// o https://",1);
+    $("#nGo").disabled=true;msg("Buscando datos...");
+    try{
+      const m=await getMeta(url),set=(k,v)=>{if(v)$("#f_"+k).value=v};
+      set("titulo",m.titulo);set("descripcion",m.descripcion);set("imagen",m.imagen);set("fuente",m.fuente);
+      if(/^\d{4}-\d{2}-\d{2}/.test(m.fecha||""))$("#f_fecha").value=m.fecha.slice(0,10);
+      m.titulo?msg("Datos obtenidos. Revísalos y guarda."):msg("No se encontraron datos. Rellénalos a mano.",1);
+    }catch(e){console.error(e);msg("No se pudieron obtener los datos. Puedes rellenarlos a mano.",1)}
+    $("#nGo").disabled=false;
+  };
+  $("#nGo").onclick=run;
+  $("#f_url").addEventListener("keydown",e=>{if(e.key==="Enter"){e.preventDefault();run()}});
+  if(!$("#f_fecha").value)$("#f_fecha").value=new Date().toISOString().slice(0,10);
 }
 
 /* ===== Confirmación de borrado ===== */
