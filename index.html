@@ -33,12 +33,21 @@
   <h2 data-t="ambitsH">Esparruak</h2>
   <div class="ambits" id="ambits"></div>
 
-  <h2 data-t="assocH">Elkarteak</h2>
-  <div class="filters two">
-    <input type="search" id="qA" data-ph="searchA" placeholder="Bilatu izena, deskribapena edo etiketa...">
-    <select id="cultA"></select>
+  <div class="cols">
+    <div class="col-main">
+      <h2 data-t="assocH">Elkarteak</h2>
+      <div class="filters two">
+        <input type="search" id="qA" data-ph="searchA" placeholder="Bilatu izena, deskribapena edo etiketa...">
+        <select id="cultA"></select>
+      </div>
+      <div class="grid" id="assocs"></div>
+    </div>
+    <aside class="col-news" aria-labelledby="newsH">
+      <h2 id="newsH" data-t="newsH">Albisteak</h2>
+      <div id="news"></div>
+      <div class="pager" id="newsPager"></div>
+    </aside>
   </div>
-  <div class="grid" id="assocs"></div>
 </section>
 
 <!-- MATERIALES -->
@@ -120,12 +129,12 @@ const AMBITS=[
   subs:[["Talde eragilea eta batzordea","Grupo motor y comisión"],["Jarduketa-plana","Plan de actuación"],["Ikastetxeko dokumentuak","Documentos del centro"],["Erreferenteak eta ardurak","Referentes y responsabilidades"],["Helburuak eta plangintza","Objetivos y planificación"],["Baliabideak eta denborak","Recursos y tiempos"],["Adierazleak eta jarraipena","Indicadores y seguimiento"],["Ebaluazioa eta hobekuntza","Evaluación y mejora"]]}
 ].map(a=>({...a,eu:a.eu,es:a.es,subs:a.subs.map(x=>({eu:x[0],es:x[1]}))}));
 const T={
- eu:{site:"Kulturartekotasuna",title:"Kulturartekotasuna",intro:"Ikastetxeetan kulturartekotasuna eta arrazakeriaren aurkako hezkuntza lantzeko baliabideak, diagnostikoa eta elkarteak.",materials:"Materialak",diag:"Diagnostikoa",ambitsH:"Esparruak",assocH:"Elkarteak",back:"← Hasiera",th1:"Materiala",th2:"Esparrua",th3:"Kultura",th4:"Laburpena",searchA:"Bilatu izena, deskribapena edo etiketa...",searchM:"Bilatu materialak...",allA:"Esparru guztiak",allC:"Kultura guztiak",allCtag:"Kultura guztiak",none:"Ez da emaitzarik aurkitu.",loading:"Kargatzen...",soon:"Atal hau laster garatuko da.",th5:"Azpiesparrua",th6:"Elkartea",scrollHint:"Egin lerro alboetara taula osoa ikusteko →",whole:"esparru osoa",subsT:"Azpiesparruak",empty2:"Oraindik ez dago ezer atal honetan.",question:"Galdera",prev:"← Aurrekoa",resultH:"Zure emaitza",recoH:"Hemendik hasteko proposamenak",byAmb:"Esparruen egoera",gap:"Hobetzeko tartea",restart:"Berriz hasi",allGood:"Oso ondo! Zure erantzunen arabera ez dago lehentasunezko beharrik. Behean esparruen egoera ikus dezakezu.",prio:"Lehentasunezkoa",reinf:"Indartu",err:"Ezin izan dira datuak kargatu. Saiatu berriro geroago.",foot:"",fict:"Fikziozkoa",contact:"Kontaktua",scope:"Lantzen duen esparrua",cult:"Espezializazio kulturala",web:"Webgunea",close:"Itxi",lang:"Castellano",diagTxt:"Erantzun galdera hauei eta ikastetxeak landu beharreko azpiesparruak proposatuko dizkizugu.",autoeval:"Irakasle autoebaluazioa",src:"Iturria: Hezkuntza Saila / Bizilab, CC BY-NC 4.0."},
- es:{site:"Kulturartekotasuna",title:"Kulturartekotasuna",intro:"Recursos, diagnóstico y asociaciones para trabajar la interculturalidad y la educación antirracista en los centros educativos.",materials:"Materiales",diag:"Diagnóstico",ambitsH:"Ámbitos",assocH:"Asociaciones",back:"← Inicio",th1:"Material",th2:"Ámbito",th3:"Cultura",th4:"Resumen",searchA:"Busca por nombre, descripción o etiqueta...",searchM:"Buscar materiales...",allA:"Todos los ámbitos",allC:"Todas las culturas",allCtag:"Todas las culturas",none:"No se han encontrado resultados.",loading:"Cargando...",soon:"Esta sección se desarrollará próximamente.",th5:"Subámbito",th6:"Asociación",scrollHint:"Desliza la tabla hacia los lados para verla completa →",whole:"todo el ámbito",subsT:"Subámbitos",empty2:"Todavía no hay nada en este apartado.",question:"Pregunta",prev:"← Anterior",resultH:"Tu resultado",recoH:"Propuestas para empezar",byAmb:"Situación por ámbitos",gap:"Margen de mejora",restart:"Empezar de nuevo",allGood:"¡Muy bien! Según tus respuestas no hay necesidades prioritarias. Abajo puedes ver la situación por ámbitos.",prio:"Prioritario",reinf:"Reforzar",err:"No se han podido cargar los datos. Inténtalo de nuevo más tarde.",foot:"",fict:"Ficticia",contact:"Contacto",scope:"Ámbito que trabaja",cult:"Especialización cultural",web:"Sitio web",close:"Cerrar",lang:"Euskara",diagTxt:"Responde a estas preguntas y te propondremos los subámbitos que el centro debería trabajar.",autoeval:"Autoevaluación del profesorado",src:"Fuente: Departamento de Educación / Bizilab, CC BY-NC 4.0."}
+ eu:{site:"Kulturartekotasuna",title:"Kulturartekotasuna",intro:"Ikastetxeetan kulturartekotasuna eta arrazakeriaren aurkako hezkuntza lantzeko baliabideak, diagnostikoa eta elkarteak.",materials:"Materialak",diag:"Diagnostikoa",ambitsH:"Esparruak",assocH:"Elkarteak",back:"← Hasiera",th1:"Materiala",th2:"Esparrua",th3:"Kultura",th4:"Laburpena",searchA:"Bilatu izena, deskribapena edo etiketa...",searchM:"Bilatu materialak...",allA:"Esparru guztiak",allC:"Kultura guztiak",allCtag:"Kultura guztiak",none:"Ez da emaitzarik aurkitu.",loading:"Kargatzen...",soon:"Atal hau laster garatuko da.",th5:"Azpiesparrua",th6:"Elkartea",newsH:"Albisteak",noNews:"Oraindik ez dago albisterik.",newer:"← Berriagoak",older:"Zaharragoak →",scrollHint:"Egin lerro alboetara taula osoa ikusteko →",whole:"esparru osoa",subsT:"Azpiesparruak",empty2:"Oraindik ez dago ezer atal honetan.",question:"Galdera",prev:"← Aurrekoa",resultH:"Zure emaitza",recoH:"Hemendik hasteko proposamenak",byAmb:"Esparruen egoera",gap:"Hobetzeko tartea",restart:"Berriz hasi",allGood:"Oso ondo! Zure erantzunen arabera ez dago lehentasunezko beharrik. Behean esparruen egoera ikus dezakezu.",prio:"Lehentasunezkoa",reinf:"Indartu",err:"Ezin izan dira datuak kargatu. Saiatu berriro geroago.",foot:"",fict:"Fikziozkoa",contact:"Kontaktua",scope:"Lantzen duen esparrua",cult:"Espezializazio kulturala",web:"Webgunea",close:"Itxi",lang:"Castellano",diagTxt:"Erantzun galdera hauei eta ikastetxeak landu beharreko azpiesparruak proposatuko dizkizugu.",autoeval:"Irakasle autoebaluazioa",src:"Iturria: Hezkuntza Saila / Bizilab, CC BY-NC 4.0."},
+ es:{site:"Kulturartekotasuna",title:"Kulturartekotasuna",intro:"Recursos, diagnóstico y asociaciones para trabajar la interculturalidad y la educación antirracista en los centros educativos.",materials:"Materiales",diag:"Diagnóstico",ambitsH:"Ámbitos",assocH:"Asociaciones",back:"← Inicio",th1:"Material",th2:"Ámbito",th3:"Cultura",th4:"Resumen",searchA:"Busca por nombre, descripción o etiqueta...",searchM:"Buscar materiales...",allA:"Todos los ámbitos",allC:"Todas las culturas",allCtag:"Todas las culturas",none:"No se han encontrado resultados.",loading:"Cargando...",soon:"Esta sección se desarrollará próximamente.",th5:"Subámbito",th6:"Asociación",newsH:"Noticias",noNews:"Todavía no hay noticias.",newer:"← Más recientes",older:"Anteriores →",scrollHint:"Desliza la tabla hacia los lados para verla completa →",whole:"todo el ámbito",subsT:"Subámbitos",empty2:"Todavía no hay nada en este apartado.",question:"Pregunta",prev:"← Anterior",resultH:"Tu resultado",recoH:"Propuestas para empezar",byAmb:"Situación por ámbitos",gap:"Margen de mejora",restart:"Empezar de nuevo",allGood:"¡Muy bien! Según tus respuestas no hay necesidades prioritarias. Abajo puedes ver la situación por ámbitos.",prio:"Prioritario",reinf:"Reforzar",err:"No se han podido cargar los datos. Inténtalo de nuevo más tarde.",foot:"",fict:"Ficticia",contact:"Contacto",scope:"Ámbito que trabaja",cult:"Especialización cultural",web:"Sitio web",close:"Cerrar",lang:"Euskara",diagTxt:"Responde a estas preguntas y te propondremos los subámbitos que el centro debería trabajar.",autoeval:"Autoevaluación del profesorado",src:"Fuente: Departamento de Educación / Bizilab, CC BY-NC 4.0."}
 };
 
 /* ===== 3) Estado y utilidades ===== */
-let L="eu",curAmbit=0,curSub=0,ASSOCS=[],MATS=[],status="loading"; // loading | ok | error
+let L="eu",NEWS=[],newsPage=0,curAmbit=0,curSub=0,ASSOCS=[],MATS=[],status="loading"; // loading | ok | error
 const $=s=>document.querySelector(s);
 const t=k=>T[L][k];
 const esc=s=>String(s??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
@@ -148,9 +157,9 @@ const allCultures=()=>[...new Set([...ASSOCS,...MATS].flatMap(x=>x.culturas||[])
 /* ===== 4) Carga desde Firestore ===== */
 function load(){
   const db=getFirestore(initializeApp(firebaseConfig));
-  let ra=false,rm=false;
+  let ra=false,rm=false,rn=false;
   return new Promise(res=>{
-    const ok=()=>{if(ra&&rm){status="ok";renderAll();res()}};
+    const ok=()=>{if(ra&&rm&&rn){status="ok";renderAll();res()}};
     const fail=e=>{console.error(e);status="error";renderAll();res()};
     // onSnapshot: la web se actualiza sola cuando cambia la base de datos
     onSnapshot(collection(db,"asociaciones"),s=>{
@@ -161,6 +170,11 @@ function load(){
       MATS=s.docs.map(d=>({id:d.id,...d.data()})).sort((x,y)=>pick(x,"nombre").localeCompare(pick(y,"nombre")));
       rm=true;ok();
     },fail);
+    // Si todavía no existe la colección o las reglas, la web sigue funcionando sin noticias
+    onSnapshot(collection(db,"noticias"),s=>{
+      NEWS=s.docs.map(d=>({id:d.id,...d.data()})).sort((x,y)=>(y.fecha||"").localeCompare(x.fecha||""));
+      rn=true;ok();
+    },()=>{NEWS=[];rn=true;ok()});
   });
 }
 
@@ -298,7 +312,20 @@ function renderDiag(){
     <button class="btn ghost" id="dRe" style="margin-top:20px">${t("restart")}</button>`;
   $("#dRe").onclick=()=>{dStep=0;dAns=[];renderDiag();scrollTo({top:0})};
 }
-function renderAll(){renderStatic();renderAssocs();renderMats();renderAmbitView();renderSubView();renderDiag()}
+const PER=3;
+const fmtDate=f=>{if(!f)return"";const d=new Date(f+"T00:00:00");return isNaN(d)?"":d.toLocaleDateString(L==="eu"?"eu-ES":"es-ES",{day:"numeric",month:"short",year:"numeric"})};
+const newsCard=n=>`<a class="news" href="${esc(safeUrl(n.url))}" target="_blank" rel="noopener">
+  ${n.imagen&&/^https?:\/\//i.test(n.imagen)?`<img src="${esc(n.imagen)}" alt="" loading="lazy" referrerpolicy="no-referrer" onerror="this.remove()">`:""}
+  <div class="nb"><small>${esc([n.fuente,fmtDate(n.fecha)].filter(Boolean).join(" · "))}</small><h3>${esc(n.titulo)}</h3>${n.descripcion?`<p>${esc(n.descripcion)}</p>`:""}</div></a>`;
+function renderNews(){
+  const total=Math.max(1,Math.ceil(NEWS.length/PER));
+  newsPage=Math.min(newsPage,total-1);
+  const list=NEWS.slice(newsPage*PER,newsPage*PER+PER);
+  $("#news").innerHTML=list.length?list.map(newsCard).join(""):`<div class="empty" style="padding:12px 0;text-align:left">${status==="loading"?t("loading"):t("noNews")}</div>`;
+  $("#newsPager").innerHTML=NEWS.length>PER?`<button class="btn ghost sm" id="nNew" ${newsPage===0?"disabled":""}>${t("newer")}</button><span class="muted">${newsPage+1} / ${total}</span><button class="btn ghost sm" id="nOld" ${newsPage>=total-1?"disabled":""}>${t("older")}</button>`:"";
+  if(NEWS.length>PER){$("#nNew").onclick=()=>{newsPage--;renderNews()};$("#nOld").onclick=()=>{newsPage++;renderNews()}}
+}
+function renderAll(){renderStatic();renderAssocs();renderMats();renderAmbitView();renderSubView();renderDiag();renderNews()}
 
 /* ===== 6) Eventos ===== */
 $("#langBtn").onclick=()=>{L=L==="eu"?"es":"eu";renderAll()};
