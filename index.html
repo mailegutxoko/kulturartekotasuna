@@ -314,7 +314,7 @@ function sendResults(ranked,bars){
   if(!SCRIPT)return;
   const es=o=>o.es||o.eu||"";
   const payload={fecha:new Date().toISOString(),idioma:L,
-    respuestas:DQ.map((q,i)=>({pregunta:es(q),respuesta:(DOPT.es||DOPT.eu)[dAns[i]]||"",nivel:dAns[i]})),
+    respuestas:DQ.map((q,i)=>({pregunta:es(q),respuesta:(DOPT.es||DOPT.eu)[dAns[i]]||"",puntuacion:2-dAns[i]})),
     ambitos:bars.map(x=>({nombre:es(x.a),porcentaje:x.p})),
     propuestas:ranked.map(([id,n])=>subNameL(id,"es")+" · "+(n===2?"prioritario":"reforzar"))};
   fetch(SCRIPT,{method:"POST",mode:"no-cors",headers:{"Content-Type":"text/plain;charset=utf-8"},body:JSON.stringify(payload)}).catch(e=>console.warn("No se pudo enviar el diagnóstico",e));
