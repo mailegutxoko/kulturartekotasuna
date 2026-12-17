@@ -471,7 +471,7 @@ async function persistDiag(mut){
 }
 const subNameEs=id=>{for(const a of ESP()){const x=a.subs.find(s=>s.id===id);if(x)return x.es}return""};
 const QF=[{k:"es",l:"Pregunta (castellano)",t:"area",req:1},{k:"eu",l:"Pregunta (euskera)",t:"area",req:1},{k:"s",l:"Subámbitos a los que lleva esta pregunta",t:"subs",h:"Si la respuesta indica una carencia, se propondrán estos subámbitos."}];
-const LEVELS=["Está bien desarrollado","En parte / empezando","No todavía / no lo sé"];
+const LEVELS=["2 puntos · Está bien desarrollado","1 punto · En parte / empezando","0 puntos · No todavía / no lo sé"];
 function renderDiagAdmin(){
   const box=$("#custom");
   if(!DIAG){box.innerHTML='<p class="err">No se pudo leer la configuración del diagnóstico. Revisa las reglas de Firestore y recarga la página.</p>';return}
@@ -488,7 +488,7 @@ function renderDiagAdmin(){
   <div class="panelbox"><h3>Opciones de respuesta</h3>
     <div class="opt-row muted" style="font-weight:600"><span>Significado</span><span>Euskera</span><span>Castellano</span></div>
     ${LEVELS.map((l,i)=>`<div class="opt-row"><span class="muted">${l}</span><input type="text" id="oEu${i}" value="${esc(DIAG.opciones.eu[i]||"")}"><input type="text" id="oEs${i}" value="${esc(DIAG.opciones.es[i]||"")}"></div>`).join("")}
-    <div class="hint">Son tres niveles fijos (0 = bien, 1 = en parte, 2 = no). Aquí cambias solo los textos.</div>
+    <div class="hint">Son tres niveles fijos con su puntuación (2 = bien desarrollado, 1 = en parte, 0 = no). En el Google Sheets cada pregunta se guarda solo con esa puntuación. Aquí cambias solo los textos.</div>
     <div style="margin-top:10px"><button class="btn sm" data-k="dq:opts">Guardar opciones</button></div></div>
   <h3>Preguntas (${n})</h3>`+
   DIAG.preguntas.map((q,i)=>{const names=(q.s||[]).map(subNameEs).filter(Boolean);return`<div class="item"><div class="info"><b>${i+1}. ${esc(q.es||q.eu)}</b><span class="muted">${names.length?esc(names.join(" · ")).slice(0,160):"⚠ Sin subámbitos asignados"}</span></div>
