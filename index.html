@@ -61,10 +61,9 @@
   </div>
   <p class="muted" style="font-size:.85rem;margin:0 0 8px" data-t="scrollHint">Egin lerro alboetara taula osoa ikusteko →</p>
   <div class="wrap"><table>
-    <thead><tr><th data-t="th1">Materiala</th><th data-t="th2">Esparrua</th><th data-t="th5">Azpiesparrua</th><th data-t="th6">Elkartea</th><th data-t="th3">Kultura</th><th data-t="th4">Laburpena</th></tr></thead>
+    <thead><tr><th data-t="th1">Materiala</th><th data-t="th2">Esparrua</th><th data-t="th6">Elkartea</th><th data-t="th3">Kultura</th><th data-t="th4">Laburpena</th></tr></thead>
     <tbody id="matBody"></tbody>
   </table></div>
-  <p class="muted" style="font-size:.85rem" data-t="src">Iturria: Hezkuntza Saila / Bizilab, CC BY-NC 4.0.</p>
 </section>
 
 <!-- DIAGNOSTICO -->
@@ -92,12 +91,18 @@
   <div class="grid" id="subAssocs"></div>
 </section>
 
+<section id="deepV" class="hide" style="max-width:1080px;margin:0 auto;padding:0 16px 60px">
+  <button class="back" id="backDeep" data-t="back">← Hasiera</button>
+  <h1 class="page-title" data-t="deep" style="margin-top:18px">Diagnostiko sakona</h1>
+  <p class="muted" data-t="building">Atal hau eraikitzen ari gara.</p>
+</section>
+
 <dialog id="dlg"></dialog>
 <footer><span data-t="foot"></span></footer>
 
 <script type="module">
 import {initializeApp} from "https://www.gstatic.com/firebasejs/10.12.2/firebase-app.js";
-import {getFirestore,collection,onSnapshot} from "https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js";
+import {getFirestore,collection,onSnapshot,doc} from "https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js";
 
 /* ===== 1) PEGA AQUÍ TU CONFIGURACIÓN DE FIREBASE (Configuración del proyecto > Tus apps > Web) ===== */
 const firebaseConfig = {
@@ -111,7 +116,7 @@ const firebaseConfig = {
 };
 
 /* ===== 2) Constantes ===== */
-const AMBITS=[
+const DEFAULT_ESP=[
  {id:1,col:"var(--c1)",eu:"Formakuntza",es:"Formación",
   long:{eu:"Irakasleen prestakuntza",es:"Formación del profesorado"},
   subs:[["Prestakuntza eta sentsibilizazioa","Formación y sensibilización"],["Familiekin tailerrak","Talleres con familias"],["Benetako kasuen azterketa","Análisis de casos reales"],["Jardunbide egokien trukea","Intercambio de buenas prácticas"]]},
@@ -127,20 +132,23 @@ const AMBITS=[
  {id:5,col:"var(--c5)",eu:"Lidergotza eta jasangarritasuna",es:"Liderazgo y sostenibilidad",
   long:{eu:"Instituzionalizazioa, lidergotza eta jasangarritasuna",es:"Institucionalización, liderazgo y sostenibilidad"},
   subs:[["Talde eragilea eta batzordea","Grupo motor y comisión"],["Jarduketa-plana","Plan de actuación"],["Ikastetxeko dokumentuak","Documentos del centro"],["Erreferenteak eta ardurak","Referentes y responsabilidades"],["Helburuak eta plangintza","Objetivos y planificación"],["Baliabideak eta denborak","Recursos y tiempos"],["Adierazleak eta jarraipena","Indicadores y seguimiento"],["Ebaluazioa eta hobekuntza","Evaluación y mejora"]]}
-].map(a=>({...a,eu:a.eu,es:a.es,subs:a.subs.map(x=>({eu:x[0],es:x[1]}))}));
+].map(a=>({...a,col:["#2563eb","#0d9488","#e11d48","#f59e0b","#7c3aed"][a.id-1],shape:a.id,next:a.subs.length+1,subs:a.subs.map((x,i)=>({id:a.id+"-"+(i+1),eu:x[0],es:x[1]}))}));
+let AMBITS=DEFAULT_ESP;
 const T={
- eu:{site:"Kulturartekotasuna",title:"Kulturartekotasuna",intro:"Ikastetxeetan kulturartekotasuna eta arrazakeriaren aurkako hezkuntza lantzeko baliabideak, diagnostikoa eta elkarteak.",materials:"Materialak",diag:"Diagnostikoa",ambitsH:"Esparruak",assocH:"Elkarteak",back:"← Hasiera",th1:"Materiala",th2:"Esparrua",th3:"Kultura",th4:"Laburpena",searchA:"Bilatu izena, deskribapena edo etiketa...",searchM:"Bilatu materialak...",allA:"Esparru guztiak",allC:"Kultura guztiak",allCtag:"Kultura guztiak",none:"Ez da emaitzarik aurkitu.",loading:"Kargatzen...",soon:"Atal hau laster garatuko da.",th5:"Azpiesparrua",th6:"Elkartea",newsH:"Albisteak",noNews:"Oraindik ez dago albisterik.",newer:"← Berriagoak",older:"Zaharragoak →",scrollHint:"Egin lerro alboetara taula osoa ikusteko →",whole:"esparru osoa",subsT:"Azpiesparruak",empty2:"Oraindik ez dago ezer atal honetan.",question:"Galdera",prev:"← Aurrekoa",resultH:"Zure emaitza",recoH:"Hemendik hasteko proposamenak",byAmb:"Esparruen egoera",gap:"Hobetzeko tartea",restart:"Berriz hasi",allGood:"Oso ondo! Zure erantzunen arabera ez dago lehentasunezko beharrik. Behean esparruen egoera ikus dezakezu.",prio:"Lehentasunezkoa",reinf:"Indartu",err:"Ezin izan dira datuak kargatu. Saiatu berriro geroago.",foot:"",fict:"Fikziozkoa",contact:"Kontaktua",scope:"Lantzen duen esparrua",cult:"Espezializazio kulturala",web:"Webgunea",close:"Itxi",lang:"Castellano",diagTxt:"Erantzun galdera hauei eta ikastetxeak landu beharreko azpiesparruak proposatuko dizkizugu.",autoeval:"Irakasle autoebaluazioa",src:"Iturria: Hezkuntza Saila / Bizilab, CC BY-NC 4.0."},
- es:{site:"Kulturartekotasuna",title:"Kulturartekotasuna",intro:"Recursos, diagnóstico y asociaciones para trabajar la interculturalidad y la educación antirracista en los centros educativos.",materials:"Materiales",diag:"Diagnóstico",ambitsH:"Ámbitos",assocH:"Asociaciones",back:"← Inicio",th1:"Material",th2:"Ámbito",th3:"Cultura",th4:"Resumen",searchA:"Busca por nombre, descripción o etiqueta...",searchM:"Buscar materiales...",allA:"Todos los ámbitos",allC:"Todas las culturas",allCtag:"Todas las culturas",none:"No se han encontrado resultados.",loading:"Cargando...",soon:"Esta sección se desarrollará próximamente.",th5:"Subámbito",th6:"Asociación",newsH:"Noticias",noNews:"Todavía no hay noticias.",newer:"← Más recientes",older:"Anteriores →",scrollHint:"Desliza la tabla hacia los lados para verla completa →",whole:"todo el ámbito",subsT:"Subámbitos",empty2:"Todavía no hay nada en este apartado.",question:"Pregunta",prev:"← Anterior",resultH:"Tu resultado",recoH:"Propuestas para empezar",byAmb:"Situación por ámbitos",gap:"Margen de mejora",restart:"Empezar de nuevo",allGood:"¡Muy bien! Según tus respuestas no hay necesidades prioritarias. Abajo puedes ver la situación por ámbitos.",prio:"Prioritario",reinf:"Reforzar",err:"No se han podido cargar los datos. Inténtalo de nuevo más tarde.",foot:"",fict:"Ficticia",contact:"Contacto",scope:"Ámbito que trabaja",cult:"Especialización cultural",web:"Sitio web",close:"Cerrar",lang:"Euskara",diagTxt:"Responde a estas preguntas y te propondremos los subámbitos que el centro debería trabajar.",autoeval:"Autoevaluación del profesorado",src:"Fuente: Departamento de Educación / Bizilab, CC BY-NC 4.0."}
+ eu:{site:"Kulturartekotasuna",title:"Kulturartekotasuna",intro:"Ikastetxeetan kulturartekotasuna eta arrazakeriaren aurkako hezkuntza lantzeko baliabideak, diagnostikoa eta elkarteak.",materials:"Materialak",diag:"Diagnostikoa",ambitsH:"Esparruak",assocH:"Elkarteak",back:"← Hasiera",th1:"Materiala",th2:"Esparrua",th3:"Kultura",th4:"Laburpena",searchA:"Bilatu izena, deskribapena edo etiketa...",searchM:"Bilatu materialak...",allA:"Esparru guztiak",allC:"Kultura guztiak",allCtag:"Kultura guztiak",none:"Ez da emaitzarik aurkitu.",loading:"Kargatzen...",soon:"Atal hau laster garatuko da.",th5:"Azpiesparrua",th6:"Elkartea",deep:"Diagnostiko sakona",building:"Atal hau eraikitzen ari gara. Laster izango da eskuragarri.",savedNote:"Emaitzak anonimoki gordetzen dira.",newsH:"Albisteak",noNews:"Oraindik ez dago albisterik.",newer:"← Berriagoak",older:"Zaharragoak →",scrollHint:"Egin lerro alboetara taula osoa ikusteko →",whole:"esparru osoa",subsT:"Azpiesparruak",empty2:"Oraindik ez dago ezer atal honetan.",question:"Galdera",prev:"← Aurrekoa",resultH:"Zure emaitza",recoH:"Hemendik hasteko proposamenak",byAmb:"Esparruen egoera",gap:"Hobetzeko tartea",restart:"Berriz hasi",allGood:"Oso ondo! Zure erantzunen arabera ez dago lehentasunezko beharrik. Behean esparruen egoera ikus dezakezu.",prio:"Lehentasunezkoa",reinf:"Indartu",err:"Ezin izan dira datuak kargatu. Saiatu berriro geroago.",foot:"",fict:"Fikziozkoa",contact:"Kontaktua",scope:"Lantzen duen esparrua",cult:"Espezializazio kulturala",web:"Webgunea",close:"Itxi",lang:"Castellano",diagTxt:"Erantzun galdera hauei eta ikastetxeak landu beharreko azpiesparruak proposatuko dizkizugu.",autoeval:"Irakasle autoebaluazioa"},
+ es:{site:"Kulturartekotasuna",title:"Kulturartekotasuna",intro:"Recursos, diagnóstico y asociaciones para trabajar la interculturalidad y la educación antirracista en los centros educativos.",materials:"Materiales",diag:"Diagnóstico",ambitsH:"Ámbitos",assocH:"Asociaciones",back:"← Inicio",th1:"Material",th2:"Ámbito",th3:"Cultura",th4:"Resumen",searchA:"Busca por nombre, descripción o etiqueta...",searchM:"Buscar materiales...",allA:"Todos los ámbitos",allC:"Todas las culturas",allCtag:"Todas las culturas",none:"No se han encontrado resultados.",loading:"Cargando...",soon:"Esta sección se desarrollará próximamente.",th5:"Subámbito",th6:"Asociación",deep:"Diagnóstico profundo",building:"Esta sección está en construcción. Estará disponible pronto.",savedNote:"Los resultados se guardan de forma anónima.",newsH:"Noticias",noNews:"Todavía no hay noticias.",newer:"← Más recientes",older:"Anteriores →",scrollHint:"Desliza la tabla hacia los lados para verla completa →",whole:"todo el ámbito",subsT:"Subámbitos",empty2:"Todavía no hay nada en este apartado.",question:"Pregunta",prev:"← Anterior",resultH:"Tu resultado",recoH:"Propuestas para empezar",byAmb:"Situación por ámbitos",gap:"Margen de mejora",restart:"Empezar de nuevo",allGood:"¡Muy bien! Según tus respuestas no hay necesidades prioritarias. Abajo puedes ver la situación por ámbitos.",prio:"Prioritario",reinf:"Reforzar",err:"No se han podido cargar los datos. Inténtalo de nuevo más tarde.",foot:"",fict:"Ficticia",contact:"Contacto",scope:"Ámbito que trabaja",cult:"Especialización cultural",web:"Sitio web",close:"Cerrar",lang:"Euskara",diagTxt:"Responde a estas preguntas y te propondremos los subámbitos que el centro debería trabajar.",autoeval:"Autoevaluación del profesorado"}
 };
 
 /* ===== 3) Estado y utilidades ===== */
-let L="eu",NEWS=[],newsPage=0,curAmbit=0,curSub=0,ASSOCS=[],MATS=[],status="loading"; // loading | ok | error
+let L="eu",NEWS=[],newsPage=0,curAmbit=0,curSub="",ASSOCS=[],MATS=[],status="loading"; // loading | ok | error
 const $=s=>document.querySelector(s);
 const t=k=>T[L][k];
 const esc=s=>String(s??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
 const safeUrl=u=>/^https?:\/\//i.test(u||"")?u:"#";
 const subAmb=id=>+String(id).split("-")[0];
-const subName=id=>{const a=A(subAmb(id)),i=+String(id).split("-")[1];return a&&a.subs[i-1]?a.subs[i-1][L]:""};
+const subNameL=(id,l)=>{const a=A(subAmb(id)),x=a&&a.subs.find(y=>y.id===id);return x?(x[l]||x.es||x.eu||""):""};
+const subName=id=>subNameL(id,L);
+const subPos=id=>{const a=A(subAmb(id));return a?(AMBITS.indexOf(a)+1)+"."+(a.subs.findIndex(y=>y.id===id)+1):id};
 const ambsOf=x=>[...new Set([...(x.ambitos||[]),...(x.subambitos||[]).map(subAmb)])].filter(a=>A(a)).sort();
 const subTag=id=>subName(id)?`<span class="tag" style="--c:${A(subAmb(id)).col}">${esc(subName(id))}</span>`:"";
 const assocByName=n=>ASSOCS.find(a=>norm(a.nombre)===norm(n));
@@ -175,11 +183,24 @@ function load(){
       NEWS=s.docs.map(d=>({id:d.id,...d.data()})).sort((x,y)=>(y.fecha||"").localeCompare(x.fecha||""));
       rn=true;ok();
     },()=>{NEWS=[];rn=true;ok()});
+    // Esparruak (ámbitos y subámbitos) editables desde el admin; si no existen, se usan los de por defecto
+    onSnapshot(doc(db,"config","esparruak"),s=>{
+      const d=s.exists()?s.data().ambitos:null;
+      AMBITS=d&&d.length?d:DEFAULT_ESP;renderAll();route();
+    },()=>{});
+    // Preguntas y opciones del cuestionario, y receptor de resultados (Apps Script)
+    onSnapshot(doc(db,"config","diagnostico"),s=>{
+      const d=s.exists()?s.data():{};
+      DQ=d.preguntas&&d.preguntas.length?d.preguntas:DEFAULT_DQ;
+      DOPT=d.opciones&&d.opciones.eu&&d.opciones.es?d.opciones:DEFAULT_DOPT;
+      SCRIPT=d.scriptUrl||"";
+      dStep=0;dAns=[];dSent=false;renderAll();
+    },()=>{});
   });
 }
 
 /* ===== 5) Render ===== */
-function show(id){["home","mats","diagV","ambV","subV"].forEach(s=>$("#"+s).classList.toggle("hide",s!==id));scrollTo(0,0)}
+function show(id){["home","mats","diagV","ambV","subV","deepV"].forEach(s=>$("#"+s).classList.toggle("hide",s!==id));scrollTo(0,0)}
 function fillSelect(sel,first,items){
   const v=sel.value;
   sel.innerHTML=`<option value="">${esc(first)}</option>`+items.map(i=>`<option value="${esc(i[0])}">${esc(i[1])}</option>`).join("");
@@ -195,9 +216,9 @@ function renderStatic(){
   fillSelect($("#cultA"),t("allC"),cults);
   fillSelect($("#cultM"),t("allC"),cults);
   const av=$("#ambM").value;
-  $("#ambM").innerHTML=`<option value="">${esc(t("allA"))}</option>`+AMBITS.map(a=>`<optgroup label="${esc(a[L])}"><option value="a:${a.id}">${esc(a[L])} (${t("whole")})</option>`+a.subs.map((x,i)=>`<option value="s:${a.id}-${i+1}">${esc(x[L])}</option>`).join("")+`</optgroup>`).join("");
+  $("#ambM").innerHTML=`<option value="">${esc(t("allA"))}</option>`+AMBITS.map(a=>`<optgroup label="${esc(a[L])}"><option value="a:${a.id}">${esc(a[L])} (${t("whole")})</option>`+a.subs.map(x=>`<option value="s:${x.id}">${esc(x[L])}</option>`).join("")+`</optgroup>`).join("");
   $("#ambM").value=[...$("#ambM").options].some(o=>o.value===av)?av:"";
-  $("#ambits").innerHTML=AMBITS.map(a=>`<button class="ambit" data-id="${a.id}" style="--c:${a.col}"><i class="sh s${a.id}"></i>${esc(a[L])}</button>`).join("");
+  $("#ambits").innerHTML=AMBITS.map(a=>`<button class="ambit" data-id="${a.id}" style="--c:${a.col}"><i class="sh s${a.shape||a.id}"></i>${esc(a[L])}</button>`).join("");
   document.querySelectorAll(".ambit").forEach(b=>b.onclick=()=>{location.hash="ambito-"+b.dataset.id});
 }
 const msg=()=>status==="loading"?t("loading"):status==="error"?t("err"):t("none");
@@ -209,7 +230,7 @@ function renderAssocs(){
   const q=norm($("#qA").value),cu=$("#cultA").value;
   const list=ASSOCS.filter(x=>{
     if(cu&&!(x.culturas||[]).includes(cu))return false;
-    return norm([x.nombre,pick(x,"desc"),(x.culturas||[]).join(" "),ambsOf(x).map(aName).join(" "),(x.subambitos||[]).map(subName).join(" ")].join(" ")).includes(q);
+    return norm([x.nombre,pick(x,"desc"),(x.culturas||[]).join(" "),ambsOf(x).map(i=>A(i).eu+" "+A(i).es).join(" "),(x.subambitos||[]).map(i=>subNameL(i,"eu")+" "+subNameL(i,"es")).join(" ")].join(" ")).includes(q);
   });
   $("#assocs").innerHTML=list.length?list.map(assocCard).join(""):`<div class="empty">${msg()}</div>`;
 }
@@ -231,25 +252,26 @@ function renderMats(){
     if(av.startsWith("a:")&&!ambsOf(m).includes(+av.slice(2)))return false;
     if(av.startsWith("s:")&&!(m.subambitos||[]).includes(av.slice(2)))return false;
     if(cu&&(m.culturas||[]).length&&!m.culturas.includes(cu))return false;
-    return norm([pick(m,"nombre"),pick(m,"resumen"),ambsOf(m).map(aName).join(" "),(m.subambitos||[]).map(subName).join(" "),m.asociacion,(m.culturas||[]).join(" ")].join(" ")).includes(q);
+    return norm([pick(m,"nombre"),pick(m,"resumen"),ambsOf(m).map(i=>A(i).eu+" "+A(i).es).join(" "),(m.subambitos||[]).map(i=>subNameL(i,"eu")+" "+subNameL(i,"es")).join(" "),m.asociacion,(m.culturas||[]).join(" ")].join(" ")).includes(q);
   });
   $("#matBody").innerHTML=list.length?list.map(m=>`<tr>
     <td><a href="${esc(safeUrl(m.url))}" target="_blank" rel="noopener"><b>${esc(pick(m,"nombre"))}</b></a></td>
-    <td>${ambsOf(m).map(aTag).join("")}</td><td>${(m.subambitos||[]).map(subTag).join("")}</td><td>${assocCell(m.asociacion)}</td><td>${chips(m.culturas)}</td><td>${esc(pick(m,"resumen"))}</td></tr>`).join(""):`<tr><td colspan="6" class="empty">${msg()}</td></tr>`;
+    <td>${ambsOf(m).map(aTag).join("")}</td><td>${assocCell(m.asociacion)}</td><td>${chips(m.culturas)}</td><td>${esc(pick(m,"resumen"))}</td></tr>`).join(""):`<tr><td colspan="5" class="empty">${msg()}</td></tr>`;
 }
 function renderAmbitView(){
   if(!curAmbit)return;
   const a=A(curAmbit),sh=$("#ambShape");
   $("#ambTitle").textContent=a[L];
   $("#ambLong").textContent=a.long[L];
-  sh.className="sh s"+a.id;sh.style.setProperty("--c",a.col);
-  $("#subs").innerHTML=a.subs.map((x,i)=>`<button class="sub" style="--c:${a.col}" data-s="${i+1}"><i>${i+1}</i>${esc(x[L])}</button>`).join("");
-  document.querySelectorAll(".sub").forEach(b=>b.onclick=()=>{location.hash="ambito-"+a.id+"-"+b.dataset.s});
+  sh.className="sh s"+(a.shape||a.id);sh.style.setProperty("--c",a.col);
+  $("#subs").innerHTML=a.subs.map((x,i)=>`<button class="sub" style="--c:${a.col}" data-s="${x.id}"><i>${i+1}</i>${esc(x[L])}</button>`).join("");
+  document.querySelectorAll(".sub").forEach(b=>b.onclick=()=>{location.hash="ambito-"+b.dataset.s});
   document.title=a[L]+" · "+t("title");
 }
 function renderSubView(){
-  if(!curAmbit||!curSub)return;
-  const a=A(curAmbit),x=a.subs[curSub-1],id=curAmbit+"-"+curSub;
+  if(!curAmbit||!curSub||!A(curAmbit))return;
+  const a=A(curAmbit),x=a&&a.subs.find(y=>y.id===curSub),id=curSub;
+  if(!x)return;
   $("#subTitle").textContent=x[L];
   $("#subCrumb").textContent=a[L];$("#subCrumb").style.setProperty("--c",a.col);
   $("#backSub").textContent="← "+a[L];
@@ -260,16 +282,17 @@ function renderSubView(){
   $("#subAssocs").innerHTML=as.length?as.map(assocCard).join(""):none;
 }
 function route(){
-  const h=location.hash.slice(1),m=h.match(/^ambito-([1-5])(?:-(\d{1,2}))?$/);
-  curAmbit=m?+m[1]:0;
-  curSub=m&&m[2]&&A(curAmbit).subs[+m[2]-1]?+m[2]:0;
-  if(m)renderAmbitView();
+  const h=location.hash.slice(1),m=h.match(/^ambito-(\d+)(?:-(\d+))?$/);
+  const ok=m&&A(+m[1]);
+  curAmbit=ok?+m[1]:0;
+  curSub=ok&&m[2]&&A(curAmbit).subs.some(y=>y.id===m[1]+"-"+m[2])?m[1]+"-"+m[2]:"";
+  if(ok)renderAmbitView();
   if(curSub)renderSubView();
-  show(curSub?"subV":m?"ambV":h==="materialak"?"mats":h==="diagnostikoa"?"diagV":"home");
-  if(!m)document.title=t("title");
+  show(curSub?"subV":ok?"ambV":h==="materialak"?"mats":h==="diagnostikoa"?"diagV":h==="diagnostiko-sakona"?"deepV":"home");
+  if(!ok)document.title=t("title");
 }
 /* ===== Diagnóstico: cuestionario ===== */
-const DQ=[
+const DEFAULT_DQ=[
  {s:["1-1"],eu:"Ikastetxeko irakasleek aniztasunari eta arrazakeriaren aurkako hezkuntzari buruzko prestakuntza jaso dute?",es:"¿El profesorado del centro ha recibido formación sobre diversidad y educación antirracista?"},
  {s:["1-3","1-4"],eu:"Benetako kasuak aztertzen dituzue eta jardunbide egokiak partekatzen dituzue irakasleen artean?",es:"¿Analizáis casos reales y compartís buenas prácticas entre el profesorado?"},
  {s:["1-2","2-2"],eu:"Familiekin tailerrak egiten dituzue eta familia migratuek ikastetxeko bizitzan parte hartzen dute?",es:"¿Hacéis talleres con familias y las familias migrantes participan en la vida del centro?"},
@@ -283,8 +306,19 @@ const DQ=[
  {s:["5-1","5-2","5-3","5-4"],eu:"Talde eragilea edo batzordea dago, eta jarduketa-plana eta ardurak definituta daude?",es:"¿Hay un grupo motor o comisión, y un plan de actuación con responsabilidades definidas?"},
  {s:["5-5","5-6","5-7","5-8"],eu:"Helburuak, baliabideak eta denborak planifikatuta daude eta adierazleekin ebaluatzen da?",es:"¿Hay objetivos, recursos y tiempos planificados y se evalúa con indicadores?"}
 ];
-const DOPT={eu:["Bai, ondo garatuta dago","Zati batean edo hasi gara","Ez, oraindik ez / ez dakit"],es:["Sí, está bien desarrollado","En parte o estamos empezando","No todavía / no lo sé"]};
+const DEFAULT_DOPT={eu:["Bai, ondo garatuta dago","Zati batean edo hasi gara","Ez, oraindik ez / ez dakit"],es:["Sí, está bien desarrollado","En parte o estamos empezando","No todavía / no lo sé"]};
 let dStep=0,dAns=[];
+let DQ=DEFAULT_DQ,DOPT=DEFAULT_DOPT,SCRIPT="",dSent=false;
+// Envía las respuestas al Google Sheets (mediante el Apps Script configurado en el admin)
+function sendResults(ranked,bars){
+  if(!SCRIPT)return;
+  const es=o=>o.es||o.eu||"";
+  const payload={fecha:new Date().toISOString(),idioma:L,
+    respuestas:DQ.map((q,i)=>({pregunta:es(q),respuesta:(DOPT.es||DOPT.eu)[dAns[i]]||"",nivel:dAns[i]})),
+    ambitos:bars.map(x=>({nombre:es(x.a),porcentaje:x.p})),
+    propuestas:ranked.map(([id,n])=>subNameL(id,"es")+" · "+(n===2?"prioritario":"reforzar"))};
+  fetch(SCRIPT,{method:"POST",mode:"no-cors",headers:{"Content-Type":"text/plain;charset=utf-8"},body:JSON.stringify(payload)}).catch(e=>console.warn("No se pudo enviar el diagnóstico",e));
+}
 function renderDiag(){
   const box=$("#dq");
   if(dStep<DQ.length){
@@ -300,17 +334,22 @@ function renderDiag(){
     return;
   }
   const need={};
-  DQ.forEach((q,i)=>q.s.forEach(id=>need[id]=dAns[i]));
+  DQ.forEach((q,i)=>(q.s||[]).forEach(id=>{if(subName(id))need[id]=dAns[i]}));
   const ranked=Object.entries(need).filter(e=>e[1]>0).sort((a,b)=>b[1]-a[1]).slice(0,6);
   const bars=AMBITS.map(a=>{const e=Object.entries(need).filter(([id])=>subAmb(id)===a.id);return{a,p:e.length?Math.round(e.reduce((n,x)=>n+x[1],0)/(e.length*2)*100):0}});
+  if(!dSent){dSent=true;sendResults(ranked,bars)}
   box.innerHTML=`<div class="prog"><i style="width:100%"></i></div>
     <h2>${t("resultH")}</h2>
     <h3>${t("recoH")}</h3>
-    ${ranked.length?`<div class="subs" style="margin-top:12px">${ranked.map(([id,n])=>{const a=A(subAmb(id));return`<a class="sub" href="#ambito-${id}" style="--c:${a.col}"><i>${id.replace("-",".")}</i>${esc(subName(id))}<small>${esc(a[L])} · ${n===2?t("prio"):t("reinf")}</small></a>`}).join("")}</div>`:`<p>${t("allGood")}</p>`}
+    ${ranked.length?`<div class="subs" style="margin-top:12px">${ranked.map(([id,n])=>{const a=A(subAmb(id));return`<a class="sub" href="#ambito-${id}" style="--c:${a.col}"><i>${subPos(id)}</i>${esc(subName(id))}<small>${esc(a[L])} · ${n===2?t("prio"):t("reinf")}</small></a>`}).join("")}</div>`:`<p>${t("allGood")}</p>`}
     <h3 style="margin-top:32px">${t("byAmb")} <span class="muted" style="font-size:.85rem;font-weight:400">(${t("gap")})</span></h3>
     ${bars.map(x=>`<a class="bar2" href="#ambito-${x.a.id}" style="--c:${x.a.col}"><span>${esc(x.a[L])}</span><div class="meter"><i style="width:${x.p}%"></i></div><b>${x.p}%</b></a>`).join("")}
-    <button class="btn ghost" id="dRe" style="margin-top:20px">${t("restart")}</button>`;
-  $("#dRe").onclick=()=>{dStep=0;dAns=[];renderDiag();scrollTo({top:0})};
+    <div style="display:flex;gap:12px;flex-wrap:wrap;align-items:center;margin-top:28px">
+      <a class="btn" href="#diagnostiko-sakona" style="display:inline-block;text-decoration:none;padding:14px 28px;font-size:1.05rem">${t("deep")} →</a>
+      <button class="btn ghost" id="dRe">${t("restart")}</button>
+    </div>
+    ${SCRIPT?`<p class="muted" style="font-size:.8rem;margin-top:14px">${t("savedNote")}</p>`:""}`;
+  $("#dRe").onclick=()=>{dStep=0;dAns=[];dSent=false;renderDiag();scrollTo({top:0})};
 }
 const PER=3;
 const fmtDate=f=>{if(!f)return"";const d=new Date(f+"T00:00:00");return isNaN(d)?"":d.toLocaleDateString(L==="eu"?"eu-ES":"es-ES",{day:"numeric",month:"short",year:"numeric"})};
@@ -333,7 +372,8 @@ document.addEventListener("click",e=>{const c=e.target.closest("[data-i]");if(c)
 $("#brandLink").onclick=e=>{e.preventDefault();if(location.hash&&location.hash!=="#")location.hash="";else scrollTo({top:0,behavior:"smooth"})};
 $("#goMat").onclick=()=>{location.hash="materialak"};
 $("#goDiag").onclick=()=>{location.hash="diagnostikoa"};
-document.querySelectorAll(".back:not(#backSub)").forEach(b=>b.onclick=()=>{location.hash=""});
+document.querySelectorAll(".back:not(#backSub):not(#backDeep)").forEach(b=>b.onclick=()=>{location.hash=""});
+$("#backDeep").onclick=()=>{location.hash="diagnostikoa"};
 $("#backSub").onclick=()=>{location.hash="ambito-"+curAmbit};
 ["#qA","#cultA"].forEach(s=>$(s).addEventListener("input",renderAssocs));
 ["#qM","#ambM","#cultM"].forEach(s=>$(s).addEventListener("input",renderMats));
