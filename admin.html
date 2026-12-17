@@ -32,13 +32,18 @@
       <button class="btn" id="tabA">Asociaciones</button>
       <button class="btn off" id="tabM">Materiales</button>
       <button class="btn off" id="tabN">Noticias</button>
+      <button class="btn off" id="tabE">Esparruak</button>
+      <button class="btn off" id="tabD">Diagnóstico</button>
     </div>
+    <div id="generic">
     <div class="bar">
       <h2 id="listTitle"></h2>
       <div class="acts"><button class="btn ghost" id="seedBtn">Cargar datos de ejemplo</button><button class="btn" id="addBtn">+ Añadir</button></div>
     </div>
     <input type="search" id="q" placeholder="Filtrar la lista..." style="margin-bottom:14px">
     <div id="list"></div>
+    </div>
+    <div id="custom" class="hide"></div>
   </section>
 </main>
 
@@ -49,7 +54,7 @@
 <script type="module">
 import {initializeApp} from "https://www.gstatic.com/firebasejs/10.12.2/firebase-app.js";
 import {getAuth,GoogleAuthProvider,signInWithPopup,signOut,onAuthStateChanged} from "https://www.gstatic.com/firebasejs/10.12.2/firebase-auth.js";
-import {getFirestore,collection,getDocs,addDoc,setDoc,doc,deleteDoc,writeBatch,serverTimestamp} from "https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js";
+import {getFirestore,collection,getDocs,getDoc,addDoc,setDoc,doc,deleteDoc,writeBatch,serverTimestamp} from "https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js";
 
 /* ===== PEGA AQUÍ LA MISMA CONFIGURACIÓN DE FIREBASE QUE EN index.html ===== */
 const firebaseConfig = {
@@ -66,13 +71,39 @@ const ADMIN_EMAIL="j.borrego@irakasle.eus";   // debe coincidir con firestore.ru
 const app=initializeApp(firebaseConfig),auth=getAuth(app),db=getFirestore(app);
 const $=s=>document.querySelector(s);
 const esc=s=>String(s??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
-const AMBITS=[
- {id:1,n:"Formación",col:"var(--c1)",subs:["Formación y sensibilización","Talleres con familias","Análisis de casos reales","Intercambio de buenas prácticas"]},
- {id:2,n:"Participación de la comunidad",col:"var(--c2)",subs:["Acogida e inclusión","Participación de las familias","Encuentro entre alumnado","Mediación intercultural","Proyectos comunitarios"]},
- {id:3,n:"Respuesta a incidentes",col:"var(--c3)",subs:["Prevención del racismo","Protocolo de actuación","Cohesión y alumnado ayudante","Diálogo y resolución de conflictos","Acompañamiento a personas afectadas","Seguimiento de incidentes","Patios inclusivos"]},
- {id:4,n:"Cultura escolar y Curriculum",col:"var(--c4)",subs:["Materiales didácticos","Currículo y referentes diversos","Biblioteca intercultural","Lenguas de origen","Espacios escolares inclusivos","Calendario intercultural","Normas de convivencia","Proyectos interculturales"]},
- {id:5,n:"Liderazgo y sostenibilidad",col:"var(--c5)",subs:["Grupo motor y comisión","Plan de actuación","Documentos del centro","Referentes y responsabilidades","Objetivos y planificación","Recursos y tiempos","Indicadores y seguimiento","Evaluación y mejora"]}
+const DEFAULT_ESP=[
+ {id:1,col:"var(--c1)",eu:"Formakuntza",es:"Formación",
+  long:{eu:"Irakasleen prestakuntza",es:"Formación del profesorado"},
+  subs:[["Prestakuntza eta sentsibilizazioa","Formación y sensibilización"],["Familiekin tailerrak","Talleres con familias"],["Benetako kasuen azterketa","Análisis de casos reales"],["Jardunbide egokien trukea","Intercambio de buenas prácticas"]]},
+ {id:2,col:"var(--c2)",eu:"Komunitatearen partehartzea",es:"Participación de la comunidad",
+  long:{eu:"Ekitatea, partehartzea eta komunitatea",es:"Equidad, participación y comunidad"},
+  subs:[["Harrera eta inklusioa","Acogida e inclusión"],["Familien partehartzea","Participación de las familias"],["Ikasleen arteko topaketak","Encuentro entre alumnado"],["Kultura arteko bitartekaritza","Mediación intercultural"],["Komunitate-proiektuak","Proyectos comunitarios"]]},
+ {id:3,col:"var(--c3)",eu:"Gertaerei erantzuna",es:"Respuesta a incidentes",
+  long:{eu:"Bizikidetza, prebentzioa eta gatazken kudeaketa",es:"Convivencia, prevención y gestión de conflictos"},
+  subs:[["Arrazakeriaren prebentzioa","Prevención del racismo"],["Jarduketa-protokoloa","Protocolo de actuación"],["Kohesioa eta ikasle laguntzailea","Cohesión y alumnado ayudante"],["Elkarrizketa eta gatazken konponbidea","Diálogo y resolución de conflictos"],["Kaltetutako pertsonei laguntza","Acompañamiento a personas afectadas"],["Gertaeren jarraipena","Seguimiento de incidentes"],["Patio inklusiboak","Patios inclusivos"]]},
+ {id:4,col:"var(--c4)",eu:"Ikastetxeko kultura eta Curriculuma",es:"Cultura escolar y Curriculum",
+  long:{eu:"Ikastetxeko kultura, curriculuma eta hezkuntza-praktikak",es:"Cultura escolar, currículo y prácticas educativas"},
+  subs:[["Material didaktikoak","Materiales didácticos"],["Curriculuma eta erreferente anitzak","Currículo y referentes diversos"],["Kultura arteko liburutegia","Biblioteca intercultural"],["Jatorrizko hizkuntzak","Lenguas de origen"],["Eskola-espazio inklusiboak","Espacios escolares inclusivos"],["Kultura arteko egutegia","Calendario intercultural"],["Bizikidetza-arauak","Normas de convivencia"],["Kultura arteko proiektuak","Proyectos interculturales"]]},
+ {id:5,col:"var(--c5)",eu:"Lidergotza eta jasangarritasuna",es:"Liderazgo y sostenibilidad",
+  long:{eu:"Instituzionalizazioa, lidergotza eta jasangarritasuna",es:"Institucionalización, liderazgo y sostenibilidad"},
+  subs:[["Talde eragilea eta batzordea","Grupo motor y comisión"],["Jarduketa-plana","Plan de actuación"],["Ikastetxeko dokumentuak","Documentos del centro"],["Erreferenteak eta ardurak","Referentes y responsabilidades"],["Helburuak eta plangintza","Objetivos y planificación"],["Baliabideak eta denborak","Recursos y tiempos"],["Adierazleak eta jarraipena","Indicadores y seguimiento"],["Ebaluazioa eta hobekuntza","Evaluación y mejora"]]}
+].map(a=>({...a,col:["#2563eb","#0d9488","#e11d48","#f59e0b","#7c3aed"][a.id-1],shape:a.id,next:a.subs.length+1,subs:a.subs.map((x,i)=>({id:a.id+"-"+(i+1),eu:x[0],es:x[1]}))}));
+const DEFAULT_DQ=[
+ {s:["1-1"],eu:"Ikastetxeko irakasleek aniztasunari eta arrazakeriaren aurkako hezkuntzari buruzko prestakuntza jaso dute?",es:"¿El profesorado del centro ha recibido formación sobre diversidad y educación antirracista?"},
+ {s:["1-3","1-4"],eu:"Benetako kasuak aztertzen dituzue eta jardunbide egokiak partekatzen dituzue irakasleen artean?",es:"¿Analizáis casos reales y compartís buenas prácticas entre el profesorado?"},
+ {s:["1-2","2-2"],eu:"Familiekin tailerrak egiten dituzue eta familia migratuek ikastetxeko bizitzan parte hartzen dute?",es:"¿Hacéis talleres con familias y las familias migrantes participan en la vida del centro?"},
+ {s:["2-1"],eu:"Ikasle berrientzako harrera-plana dago?",es:"¿Existe un plan de acogida para el alumnado que llega nuevo?"},
+ {s:["2-3","2-4","2-5"],eu:"Ikasleen arteko topaketak, kultura arteko bitartekaritza eta komunitate-proiektuak egiten dira?",es:"¿Se organizan encuentros entre alumnado, mediación intercultural y proyectos con la comunidad?"},
+ {s:["3-2","3-6"],eu:"Gertaera arrazistei erantzuteko protokoloa eta gertaeren jarraipena dituzue?",es:"¿Tenéis un protocolo para actuar ante incidentes racistas y un seguimiento de los incidentes?"},
+ {s:["3-1","3-3","3-7"],eu:"Arrazakeriaren prebentzioa lantzen da (ikasle laguntzaileak, patio inklusiboak, kohesio-dinamikak)?",es:"¿Se trabaja la prevención del racismo (alumnado ayudante, patios inclusivos, dinámicas de cohesión)?"},
+ {s:["3-4","3-5"],eu:"Gatazkak elkarrizketaren bidez konpontzen dira eta kaltetutako pertsonei laguntza ematen zaie?",es:"¿Los conflictos se resuelven mediante el diálogo y se acompaña a las personas afectadas?"},
+ {s:["4-1","4-2","4-3"],eu:"Materialek, curriculumak eta liburutegiak kultura-aniztasuna islatzen dute?",es:"¿Los materiales, el currículo y la biblioteca reflejan la diversidad cultural?"},
+ {s:["4-4","4-5","4-6","4-7","4-8"],eu:"Ikastetxeko kulturak (hizkuntzak, espazioak, egutegia, arauak, proiektuak) aniztasuna aintzat hartzen du?",es:"¿La cultura del centro (lenguas, espacios, calendario, normas, proyectos) tiene en cuenta la diversidad?"},
+ {s:["5-1","5-2","5-3","5-4"],eu:"Talde eragilea edo batzordea dago, eta jarduketa-plana eta ardurak definituta daude?",es:"¿Hay un grupo motor o comisión, y un plan de actuación con responsabilidades definidas?"},
+ {s:["5-5","5-6","5-7","5-8"],eu:"Helburuak, baliabideak eta denborak planifikatuta daude eta adierazleekin ebaluatzen da?",es:"¿Hay objetivos, recursos y tiempos planificados y se evalúa con indicadores?"}
 ];
+const DEFAULT_DOPT={eu:["Bai, ondo garatuta dago","Zati batean edo hasi gara","Ez, oraindik ez / ez dakit"],es:["Sí, está bien desarrollado","En parte o estamos empezando","No todavía / no lo sé"]};
+const DEFAULT_SHEET="https://docs.google.com/spreadsheets/d/1713e1JgdpeyiTWcZSp_EpK1-YNvLOb8rSh7txXy-PKg/edit?usp=sharing";
 
 /* ===== Esquemas: definen formulario y lista de cada colección ===== */
 const SCHEMA={
@@ -162,15 +193,22 @@ onAuthStateChanged(auth,async u=>{
   $("#login").classList.toggle("hide",!!ok);
   $("#panel").classList.toggle("hide",!ok);
   $("#userbox").classList.toggle("hide",!ok);
-  if(ok){$("#who").textContent=u.email;go("asociaciones")}
+  if(ok){$("#who").textContent=u.email;try{await loadCfg()}catch(e){console.error(e);CFG=null}go("asociaciones")}
 });
 
 /* ===== Lista ===== */
+const TABS={asociaciones:"tabA",materiales:"tabM",noticias:"tabN",esparruak:"tabE",diagnostico:"tabD"};
 async function go(c){
   cur=c;
-  $("#tabA").classList.toggle("off",c!=="asociaciones");
-  $("#tabM").classList.toggle("off",c!=="materiales");
-  $("#tabN").classList.toggle("off",c!=="noticias");
+  for(const [k,id] of Object.entries(TABS))$("#"+id).classList.toggle("off",k!==c);
+  const custom=c==="esparruak"||c==="diagnostico";
+  $("#generic").classList.toggle("hide",custom);
+  $("#custom").classList.toggle("hide",!custom);
+  if(custom){
+    $("#custom").innerHTML='<p class="muted">Cargando...</p>';
+    try{await loadCfg();if(c==="diagnostico")await loadDiag()}catch(e){console.error(e);CFG=null;DIAG=null}
+    return c==="esparruak"?renderEsp():renderDiagAdmin();
+  }
   $("#listTitle").textContent=SCHEMA[c].title;
   $("#q").value="";
   await refresh();
@@ -195,6 +233,8 @@ function renderList(){
 $("#tabA").onclick=()=>go("asociaciones");
 $("#tabM").onclick=()=>go("materiales");
 $("#tabN").onclick=()=>go("noticias");
+$("#tabE").onclick=()=>go("esparruak");
+$("#tabD").onclick=()=>go("diagnostico");
 $("#q").oninput=renderList;
 $("#addBtn").onclick=()=>openForm(null);
 
@@ -202,11 +242,12 @@ $("#addBtn").onclick=()=>openForm(null);
 function field(f,v){
   const id="f_"+f.k,lab=`<label class="l" for="${id}">${f.l}${f.req?" *":""}</label>`,h=f.h?`<div class="hint">${f.h}</div>`:"";
   if(f.t==="newsurl")return lab+`<input type="url" id="${id}" value="${esc(v)}" placeholder="https://..."><div style="margin-top:8px"><button type="button" class="btn ghost sm" id="nGo">Obtener datos</button> <span id="nMsg" class="muted"></span></div>`+h;
+  if(f.t==="select")return lab+`<select id="${id}">${f.opts.map(([o,n])=>`<option value="${o}" ${String(o)===String(v)?"selected":""}>${esc(n)}</option>`).join("")}</select>`+h;
   if(f.t==="assoc")return lab+`<input type="text" id="${id}" value="${esc(v)}" list="dl_asoc" autocomplete="off" placeholder="Empieza a escribir o despliega la lista..."><datalist id="dl_asoc">${assocNames.map(n=>`<option value="${esc(n)}">`).join("")}</datalist>`+h;
   if(f.t==="area")return lab+`<textarea id="${id}" rows="3">${esc(v)}</textarea>`+h;
   if(f.t==="color")return lab+`<input type="color" id="${id}" value="${esc(v||f.d)}">`+h;
   if(f.t==="check")return `<label class="l" style="display:flex;gap:8px;align-items:center"><input type="checkbox" id="${id}" ${v?"checked":""}> ${f.l}</label>`;
-  if(f.t==="subs")return `<span class="l" style="display:block;font-weight:600;margin:16px 0 5px;font-size:.92rem">${f.l}</span>`+AMBITS.map(g=>`<div class="grp" style="--c:${g.col}"><b>${g.id} · ${g.n}</b><div class="checks">${g.subs.map((n,i)=>{const id=g.id+"-"+(i+1);return `<label><input type="checkbox" name="${f.k}" value="${id}" ${(v||[]).includes(id)?"checked":""}> ${n}</label>`}).join("")}</div></div>`).join("")+(f.h?`<div class="hint">${f.h}</div>`:"");
+  if(f.t==="subs")return `<span class="l" style="display:block;font-weight:600;margin:16px 0 5px;font-size:.92rem">${f.l}</span>`+ESP().map(g=>`<div class="grp" style="--c:${esc(g.col)}"><b>${g.id} · ${esc(g.es)}</b><div class="checks">${g.subs.map(s=>`<label><input type="checkbox" name="${f.k}" value="${esc(s.id)}" ${(v||[]).includes(s.id)?"checked":""}> ${esc(s.es)}</label>`).join("")}</div></div>`).join("")+(f.h?`<div class="hint">${f.h}</div>`:"");
   if(f.t==="tags")return lab+`<input type="text" id="${id}" value="${esc((v||[]).join(", "))}">`+h;
   return lab+`<input type="${f.t}" id="${id}" value="${esc(v)}">`+h;
 }
@@ -283,6 +324,200 @@ function wireNews(){
   $("#f_url").addEventListener("keydown",e=>{if(e.key==="Enter"){e.preventDefault();run()}});
   if(!$("#f_fecha").value)$("#f_fecha").value=new Date().toISOString().slice(0,10);
 }
+
+
+/* ===== Esparruak: ámbitos y subámbitos editables ===== */
+let CFG=null,NEXTAMB=1,DIAG=null,SHEET="";
+const clone=o=>JSON.parse(JSON.stringify(o));
+const ESP=()=>CFG||DEFAULT_ESP;
+const SHAPES=["Círculo","Cuadrado","Triángulo","Semicírculo","Rombo"];
+const PALETTE=["#2563eb","#0d9488","#e11d48","#f59e0b","#7c3aed","#0891b2","#65a30d","#db2777","#ea580c","#4f46e5"];
+const swap=(arr,i,j)=>{[arr[i],arr[j]]=[arr[j],arr[i]]};
+async function loadCfg(){
+  const s=await getDoc(doc(db,"config","esparruak"));
+  const d=s.exists()?s.data():{};
+  CFG=(d.ambitos||[]).length?d.ambitos:clone(DEFAULT_ESP);
+  NEXTAMB=Math.max(d.nextAmb||0,...CFG.map(a=>a.id+1));
+}
+const saveCfg=()=>setDoc(doc(db,"config","esparruak"),{ambitos:CFG,nextAmb:NEXTAMB,updatedAt:serverTimestamp()});
+async function persistCfg(mut){
+  try{mut();await saveCfg();toast("Guardado")}
+  catch(e){console.error(e);toast("Error al guardar: "+(e.code||e.message));try{await loadCfg()}catch(_){}}
+  renderEsp();
+}
+function confirmDlg(html,onYes){
+  const d=$("#delDlg");
+  d.innerHTML=`${html}<p class="err" id="derr"></p><div class="foot form" style="display:flex;gap:10px;justify-content:flex-end"><button class="btn ghost" id="dn">Cancelar</button><button class="btn danger" id="dy">Sí, eliminar</button></div>`;
+  $("#dn").onclick=()=>d.close();
+  $("#dy").onclick=async()=>{$("#dy").disabled=true;try{await onYes();d.close()}catch(e){console.error(e);$("#derr").textContent="No se pudo eliminar ("+(e.code||e.message)+")";$("#dy").disabled=false}};
+  if(!d.open)d.showModal();
+}
+function readFields(fields){
+  const data={};
+  for(const f of fields){
+    if(f.t==="check")data[f.k]=$("#f_"+f.k).checked;
+    else if(f.t==="subs")data[f.k]=[...document.querySelectorAll(`input[name="${f.k}"]:checked`)].map(i=>i.value);
+    else data[f.k]=$("#f_"+f.k).value.trim();
+    if(f.req&&!data[f.k])return{error:"Falta el campo obligatorio: "+f.l};
+  }
+  return{data};
+}
+function openGeneric(title,fields,vals,onSave){
+  const d=$("#formDlg");
+  d.innerHTML=`<button class="x" id="fx" aria-label="Cerrar">×</button><h2 style="margin:0">${title}</h2>
+  <form class="form" id="frm">${fields.map(f=>field(f,vals[f.k])).join("")}<p class="err" id="ferr"></p>
+  <div class="foot"><button type="button" class="btn ghost" id="fc">Cancelar</button><button type="submit" class="btn" id="fs">Guardar</button></div></form>`;
+  $("#fx").onclick=$("#fc").onclick=()=>d.close();
+  $("#frm").onsubmit=async e=>{
+    e.preventDefault();
+    const r=readFields(fields);if(r.error){$("#ferr").textContent=r.error;return}
+    if(fields.some(f=>f.t==="subs")&&!r.data.s.length){$("#ferr").textContent="Marca al menos un subámbito.";return}
+    $("#fs").disabled=true;
+    try{await onSave(r.data);d.close()}catch(err){console.error(err);$("#ferr").textContent="No se pudo guardar ("+(err.code||err.message)+")";$("#fs").disabled=false}
+  };
+  d.showModal();
+}
+
+// Recorre materiales y asociaciones y quita los subámbitos/ámbito indicados (si write=true, guarda los cambios)
+async function scanAffected(subIds,ambId,write){
+  const counts={materiales:0,asociaciones:0};
+  for(const col of ["materiales","asociaciones"]){
+    const s=await getDocs(collection(db,col));
+    let batch=writeBatch(db),n=0;
+    for(const d of s.docs){
+      const x=d.data(),subs=x.subambitos||[],ambs=x.ambitos||[];
+      const newSubs=subs.filter(i=>!subIds.has(i));
+      let newAmbs=ambs;
+      if(ambId!=null)newAmbs=newAmbs.filter(a=>a!==ambId);
+      if(newSubs.length!==subs.length){
+        const lost=new Set(subs.filter(i=>subIds.has(i)).map(i=>+i.split("-")[0]));
+        newAmbs=newAmbs.filter(a=>!lost.has(a)||newSubs.some(i=>+i.split("-")[0]===a));
+      }
+      if(newSubs.length!==subs.length||newAmbs.length!==ambs.length){
+        counts[col]++;
+        if(write){batch.update(doc(db,col,d.id),{subambitos:newSubs,ambitos:newAmbs,updatedAt:serverTimestamp()});if(++n===400){await batch.commit();batch=writeBatch(db);n=0}}
+      }
+    }
+    if(write&&n)await batch.commit();
+  }
+  return counts;
+}
+async function cleanDiag(ids){
+  const ref=doc(db,"config","diagnostico"),s=await getDoc(ref);
+  if(!s.exists()||!(s.data().preguntas||[]).length)return;
+  await setDoc(ref,{preguntas:s.data().preguntas.map(q=>({...q,s:(q.s||[]).filter(i=>!ids.has(i))}))},{merge:true});
+}
+
+const AMBF=[
+ {k:"es",l:"Nombre (castellano)",t:"text",req:1},{k:"eu",l:"Nombre (euskera)",t:"text",req:1},
+ {k:"long_es",l:"Título largo (castellano)",t:"text"},{k:"long_eu",l:"Título largo (euskera)",t:"text"},
+ {k:"col",l:"Color",t:"color",d:"#2563eb"},
+ {k:"shape",l:"Forma",t:"select",opts:SHAPES.map((n,i)=>[i+1,n])}
+];
+const SUBF=[{k:"es",l:"Nombre (castellano)",t:"text",req:1},{k:"eu",l:"Nombre (euskera)",t:"text",req:1}];
+
+function renderEsp(){
+  const box=$("#custom");
+  if(!CFG){box.innerHTML='<p class="err">No se pudo leer la configuración. Revisa las reglas de Firestore y recarga la página.</p>';return}
+  const mv=(v,i,n,s)=>`<button class="btn ghost sm icon" data-k="esp:up${v}" data-ai="${i}" ${s===undefined?"":`data-si="${s}"`} ${(s===undefined?i:s)===0?"disabled":""} title="Subir">↑</button><button class="btn ghost sm icon" data-k="esp:dn${v}" data-ai="${i}" ${s===undefined?"":`data-si="${s}"`} ${(s===undefined?i:s)===n-1?"disabled":""} title="Bajar">↓</button>`;
+  box.innerHTML=`<div class="bar"><h2>Esparruak</h2><button class="btn" data-k="esp:aa">+ Añadir ámbito</button></div>
+  <p class="muted">Cambiar un nombre actualiza automáticamente todos los materiales y asociaciones que lo usan. Al eliminar un ámbito o subámbito, se le quita esa etiqueta a los materiales y asociaciones que lo tengan.</p>`+
+  CFG.map((a,ai)=>`<div class="amb" style="--c:${esc(a.col)}">
+    <div class="amb-h"><i class="sh s${a.shape||1}" style="--c:${esc(a.col)};flex:none"></i>
+      <div class="info"><b>${ai+1}. ${esc(a.es)} <span class="muted">/ ${esc(a.eu)}</span></b><br><span class="muted">${esc((a.long&&a.long.es)||"")}</span></div>
+      <div class="acts">${mv("a",ai,CFG.length)}<button class="btn ghost sm" data-k="esp:ea" data-ai="${ai}">Editar</button><button class="btn ghost danger sm" data-k="esp:da" data-ai="${ai}">Eliminar</button></div></div>
+    ${a.subs.map((x,si)=>`<div class="item sm"><div class="info"><b>${ai+1}.${si+1} ${esc(x.es)}</b> <span class="muted">/ ${esc(x.eu)}</span></div>
+      <div class="acts">${mv("s",ai,a.subs.length,si)}<button class="btn ghost sm" data-k="esp:es" data-ai="${ai}" data-si="${si}">Editar</button><button class="btn ghost danger sm" data-k="esp:ds" data-ai="${ai}" data-si="${si}">Eliminar</button></div></div>`).join("")}
+    <button class="btn ghost sm" style="margin-top:12px" data-k="esp:as" data-ai="${ai}">+ Añadir subámbito</button></div>`).join("");
+}
+function espAct(k,ai,si){
+  const a=CFG&&CFG[ai];
+  if(k==="aa")return openGeneric("Añadir ámbito",AMBF,{col:PALETTE[CFG.length%PALETTE.length],shape:CFG.length%5+1},d=>persistCfg(()=>{
+    CFG.push({id:NEXTAMB++,col:d.col,shape:+d.shape,eu:d.eu,es:d.es,long:{eu:d.long_eu||d.eu,es:d.long_es||d.es},next:1,subs:[]})}));
+  if(k==="ea")return openGeneric("Editar ámbito",AMBF,{es:a.es,eu:a.eu,long_es:a.long&&a.long.es,long_eu:a.long&&a.long.eu,col:a.col,shape:a.shape||1},d=>persistCfg(()=>{
+    Object.assign(a,{es:d.es,eu:d.eu,col:d.col,shape:+d.shape,long:{es:d.long_es||d.es,eu:d.long_eu||d.eu}})}));
+  if(k==="as")return openGeneric("Añadir subámbito a «"+a.es+"»",SUBF,{},d=>persistCfg(()=>{a.subs.push({id:a.id+"-"+a.next,eu:d.eu,es:d.es});a.next++}));
+  if(k==="es")return openGeneric("Editar subámbito",SUBF,a.subs[si],d=>persistCfg(()=>{Object.assign(a.subs[si],{es:d.es,eu:d.eu})}));
+  if(k==="upa")return persistCfg(()=>swap(CFG,ai,ai-1));
+  if(k==="dna")return persistCfg(()=>swap(CFG,ai,ai+1));
+  if(k==="ups")return persistCfg(()=>swap(a.subs,si,si-1));
+  if(k==="dns")return persistCfg(()=>swap(a.subs,si,si+1));
+  if(k==="da"||k==="ds")return askDeleteEsp(k==="da",ai,si);
+}
+async function askDeleteEsp(isAmb,ai,si){
+  const a=CFG[ai],ids=new Set(isAmb?a.subs.map(x=>x.id):[a.subs[si].id]),name=isAmb?a.es:a.subs[si].es,ambId=isAmb?a.id:null;
+  $("#delDlg").innerHTML="<p class='muted'>Calculando elementos afectados...</p>";$("#delDlg").showModal();
+  let c;try{c=await scanAffected(ids,ambId,false)}catch(e){console.error(e);$("#delDlg").close();toast("No se pudo comprobar: "+(e.code||e.message));return}
+  confirmDlg(`<h3>¿Seguro que quieres eliminar ${isAmb?"el ámbito":"el subámbito"} «${esc(name)}»?</h3>
+  <p>${isAmb?`Se eliminarán también sus ${a.subs.length} subámbitos. `:""}Se quitará esa etiqueta de <b>${c.materiales}</b> material(es) y <b>${c.asociaciones}</b> asociación(es), y las preguntas del diagnóstico dejarán de apuntar a ${isAmb?"ellos":"él"}. Esta acción no se puede deshacer.</p>`,async()=>{
+    await scanAffected(ids,ambId,true);
+    await cleanDiag(ids);
+    if(isAmb)CFG.splice(ai,1);else a.subs.splice(si,1);
+    await saveCfg();toast("Eliminado");renderEsp();
+  });
+}
+
+/* ===== Diagnóstico: preguntas, opciones y enlaces ===== */
+async function loadDiag(){
+  const s=await getDoc(doc(db,"config","diagnostico")),d=s.exists()?s.data():{};
+  DIAG={preguntas:clone(d.preguntas&&d.preguntas.length?d.preguntas:DEFAULT_DQ),opciones:clone(d.opciones&&d.opciones.eu&&d.opciones.es?d.opciones:DEFAULT_DOPT),scriptUrl:d.scriptUrl||""};
+  try{const a=await getDoc(doc(db,"adminconfig","diagnostico"));SHEET=a.exists()?(a.data().sheetUrl||""):DEFAULT_SHEET}catch(e){console.warn(e);SHEET=DEFAULT_SHEET}
+}
+const saveDiag=()=>setDoc(doc(db,"config","diagnostico"),{preguntas:DIAG.preguntas,opciones:DIAG.opciones,scriptUrl:DIAG.scriptUrl,updatedAt:serverTimestamp()});
+async function persistDiag(mut){
+  try{mut();await saveDiag();toast("Guardado")}
+  catch(e){console.error(e);toast("Error al guardar: "+(e.code||e.message));try{await loadDiag()}catch(_){}}
+  renderDiagAdmin();
+}
+const subNameEs=id=>{for(const a of ESP()){const x=a.subs.find(s=>s.id===id);if(x)return x.es}return""};
+const QF=[{k:"es",l:"Pregunta (castellano)",t:"area",req:1},{k:"eu",l:"Pregunta (euskera)",t:"area",req:1},{k:"s",l:"Subámbitos a los que lleva esta pregunta",t:"subs",h:"Si la respuesta indica una carencia, se propondrán estos subámbitos."}];
+const LEVELS=["Está bien desarrollado","En parte / empezando","No todavía / no lo sé"];
+function renderDiagAdmin(){
+  const box=$("#custom");
+  if(!DIAG){box.innerHTML='<p class="err">No se pudo leer la configuración del diagnóstico. Revisa las reglas de Firestore y recarga la página.</p>';return}
+  const n=DIAG.preguntas.length;
+  box.innerHTML=`<div class="bar"><h2>Diagnóstico</h2><button class="btn" data-k="dq:add">+ Añadir pregunta</button></div>
+  <div class="panelbox"><h3>Resultados en Google Sheets</h3>
+    <label class="l" for="shUrl">Enlace del documento (solo lo ves tú)</label>
+    <input type="url" id="shUrl" value="${esc(SHEET)}" placeholder="https://docs.google.com/spreadsheets/d/...">
+    ${SHEET?`<a href="${esc(SHEET)}" target="_blank" rel="noopener">Abrir el documento</a>`:""}
+    <label class="l" for="scUrl" style="margin-top:12px">Dirección del receptor (Apps Script)</label>
+    <input type="url" id="scUrl" value="${esc(DIAG.scriptUrl)}" placeholder="https://script.google.com/macros/s/.../exec">
+    <div class="hint">La web envía los resultados a esta dirección y el script los añade como una fila nueva al documento. Sin ella, no se guarda nada. Las instrucciones para crearla están en el archivo apps-script.gs.</div>
+    <div style="margin-top:10px"><button class="btn sm" data-k="dq:links">Guardar enlaces</button></div></div>
+  <div class="panelbox"><h3>Opciones de respuesta</h3>
+    <div class="opt-row muted" style="font-weight:600"><span>Significado</span><span>Euskera</span><span>Castellano</span></div>
+    ${LEVELS.map((l,i)=>`<div class="opt-row"><span class="muted">${l}</span><input type="text" id="oEu${i}" value="${esc(DIAG.opciones.eu[i]||"")}"><input type="text" id="oEs${i}" value="${esc(DIAG.opciones.es[i]||"")}"></div>`).join("")}
+    <div class="hint">Son tres niveles fijos (0 = bien, 1 = en parte, 2 = no). Aquí cambias solo los textos.</div>
+    <div style="margin-top:10px"><button class="btn sm" data-k="dq:opts">Guardar opciones</button></div></div>
+  <h3>Preguntas (${n})</h3>`+
+  DIAG.preguntas.map((q,i)=>{const names=(q.s||[]).map(subNameEs).filter(Boolean);return`<div class="item"><div class="info"><b>${i+1}. ${esc(q.es||q.eu)}</b><span class="muted">${names.length?esc(names.join(" · ")).slice(0,160):"⚠ Sin subámbitos asignados"}</span></div>
+   <div class="acts"><button class="btn ghost sm icon" data-k="dq:up" data-ai="${i}" ${i===0?"disabled":""}>↑</button><button class="btn ghost sm icon" data-k="dq:dn" data-ai="${i}" ${i===n-1?"disabled":""}>↓</button><button class="btn ghost sm" data-k="dq:edit" data-ai="${i}">Editar</button><button class="btn ghost danger sm" data-k="dq:del" data-ai="${i}">Eliminar</button></div></div>`}).join("");
+}
+async function dqAct(k,i){
+  if(k==="add")return openGeneric("Añadir pregunta",QF,{s:[]},d=>persistDiag(()=>DIAG.preguntas.push({eu:d.eu,es:d.es,s:d.s})));
+  if(k==="edit"){const q=DIAG.preguntas[i];return openGeneric("Editar pregunta",QF,{es:q.es,eu:q.eu,s:q.s||[]},d=>persistDiag(()=>Object.assign(q,{eu:d.eu,es:d.es,s:d.s})))}
+  if(k==="up")return persistDiag(()=>swap(DIAG.preguntas,i,i-1));
+  if(k==="dn")return persistDiag(()=>swap(DIAG.preguntas,i,i+1));
+  if(k==="del"){const q=DIAG.preguntas[i];return confirmDlg(`<h3>¿Seguro que quieres eliminar esta pregunta?</h3><p>«${esc(q.es||q.eu)}»</p><p>Esta acción no se puede deshacer.</p>`,async()=>{DIAG.preguntas.splice(i,1);await saveDiag();toast("Eliminada");renderDiagAdmin()})}
+  if(k==="opts"){
+    const eu=[0,1,2].map(j=>$("#oEu"+j).value.trim()),es=[0,1,2].map(j=>$("#oEs"+j).value.trim());
+    if(eu.some(x=>!x)||es.some(x=>!x))return toast("Rellena las tres opciones en los dos idiomas");
+    return persistDiag(()=>{DIAG.opciones={eu,es}});
+  }
+  if(k==="links"){
+    const sh=$("#shUrl").value.trim(),sc=$("#scUrl").value.trim();
+    if((sh&&!/^https?:\/\//i.test(sh))||(sc&&!/^https:\/\//i.test(sc)))return toast("Los enlaces deben empezar por https://");
+    try{SHEET=sh;DIAG.scriptUrl=sc;await setDoc(doc(db,"adminconfig","diagnostico"),{sheetUrl:sh,updatedAt:serverTimestamp()});await saveDiag();toast("Enlaces guardados")}
+    catch(e){console.error(e);toast("Error al guardar: "+(e.code||e.message))}
+    return renderDiagAdmin();
+  }
+}
+$("#custom").addEventListener("click",e=>{
+  const b=e.target.closest("[data-k]");if(!b||b.disabled)return;
+  const [v,k]=b.dataset.k.split(":"),ai=+b.dataset.ai,si=b.dataset.si===undefined?-1:+b.dataset.si;
+  (v==="esp"?espAct:dqAct)(k,ai,si);
+});
 
 /* ===== Confirmación de borrado ===== */
 function askDelete(x){
