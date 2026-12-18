@@ -183,3 +183,11 @@ th:first-child{background:var(--soft)}
 .skt{width:100%;padding:12px 14px;font:inherit;border:2px solid var(--line);border-radius:14px;background:var(--bg);color:var(--ink);resize:vertical}
 .skt:focus{border-color:var(--pri);outline:none}
 .err{color:var(--c3);font-weight:600}
+
+/* Diagnóstico en profundidad: nuevos tipos de pregunta y secciones */
+.skinfo{background:var(--soft);border-radius:14px;padding:14px 18px;margin:14px 0;max-width:760px;white-space:pre-line}
+.skd{width:100%;padding:11px 14px;font:inherit;border:2px solid var(--line);border-radius:12px;background:var(--bg);color:var(--ink)}
+.skd:focus{border-color:var(--pri);outline:none}
+.skrow{display:flex;align-items:center;gap:10px;margin:8px 0}
+.skrow span{font-weight:700;min-width:30px;color:var(--mut)}
+.sknav{display:flex;gap:12px;justify-content:space-between;align-items:center;max-width:760px;margin-top:18px}
