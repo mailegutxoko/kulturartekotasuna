@@ -34,6 +34,7 @@
       <button class="btn off" id="tabN">Noticias</button>
       <button class="btn off" id="tabE">Esparruak</button>
       <button class="btn off" id="tabD">Diagnóstico</button>
+      <button class="btn off" id="tabS">Diagnostiko sakona</button>
     </div>
     <div id="generic">
     <div class="bar">
@@ -197,17 +198,17 @@ onAuthStateChanged(auth,async u=>{
 });
 
 /* ===== Lista ===== */
-const TABS={asociaciones:"tabA",materiales:"tabM",noticias:"tabN",esparruak:"tabE",diagnostico:"tabD"};
+const TABS={asociaciones:"tabA",materiales:"tabM",noticias:"tabN",esparruak:"tabE",diagnostico:"tabD",sakona:"tabS"};
 async function go(c){
   cur=c;
   for(const [k,id] of Object.entries(TABS))$("#"+id).classList.toggle("off",k!==c);
-  const custom=c==="esparruak"||c==="diagnostico";
+  const custom=c==="esparruak"||c==="diagnostico"||c==="sakona";
   $("#generic").classList.toggle("hide",custom);
   $("#custom").classList.toggle("hide",!custom);
   if(custom){
     $("#custom").innerHTML='<p class="muted">Cargando...</p>';
-    try{await loadCfg();if(c==="diagnostico")await loadDiag()}catch(e){console.error(e);CFG=null;DIAG=null}
-    return c==="esparruak"?renderEsp():renderDiagAdmin();
+    try{await loadCfg();if(c==="diagnostico")await loadDiag();if(c==="sakona")await loadSK()}catch(e){console.error(e);CFG=null;DIAG=null;SKC=null}
+    return c==="esparruak"?renderEsp():c==="sakona"?renderSKAdmin():renderDiagAdmin();
   }
   $("#listTitle").textContent=SCHEMA[c].title;
   $("#q").value="";
@@ -235,6 +236,7 @@ $("#tabM").onclick=()=>go("materiales");
 $("#tabN").onclick=()=>go("noticias");
 $("#tabE").onclick=()=>go("esparruak");
 $("#tabD").onclick=()=>go("diagnostico");
+$("#tabS").onclick=()=>go("sakona");
 $("#q").oninput=renderList;
 $("#addBtn").onclick=()=>openForm(null);
 
@@ -373,7 +375,7 @@ function openGeneric(title,fields,vals,onSave){
     const r=readFields(fields);if(r.error){$("#ferr").textContent=r.error;return}
     if(fields.some(f=>f.t==="subs")&&!r.data.s.length){$("#ferr").textContent="Marca al menos un subámbito.";return}
     $("#fs").disabled=true;
-    try{await onSave(r.data);d.close()}catch(err){console.error(err);$("#ferr").textContent="No se pudo guardar ("+(err.code||err.message)+")";$("#fs").disabled=false}
+    try{await onSave(r.data);d.close()}catch(err){console.error(err);$("#ferr").textContent=err.user?err.message:"No se pudo guardar ("+(err.code||err.message)+")";$("#fs").disabled=false}
   };
   d.showModal();
 }
@@ -513,10 +515,78 @@ async function dqAct(k,i){
     return renderDiagAdmin();
   }
 }
+
+/* ===== Diagnostiko sakona (admin): crear el formulario ===== */
+let SKC=null,SKN=0;
+async function loadSK(){
+  const s=await getDoc(doc(db,"config","sakona")),d=s.exists()?s.data():{};
+  SKC={titulo_eu:d.titulo_eu||"",titulo_es:d.titulo_es||"",intro_eu:d.intro_eu||"",intro_es:d.intro_es||"",preguntas:d.preguntas||[],next:d.next||1};
+  SKC.next=Math.max(SKC.next,...SKC.preguntas.map(q=>(+String(q.id).slice(1)||0)+1),1);
+  try{SKN=(await getDocs(collection(db,"respuestas_sakona"))).docs.length}catch(e){console.warn(e);SKN=null}
+}
+const saveSK=()=>setDoc(doc(db,"config","sakona"),{...SKC,updatedAt:serverTimestamp()});
+async function persistSK(mut){
+  try{mut();await saveSK();toast("Guardado")}
+  catch(e){console.error(e);toast("Error al guardar: "+(e.code||e.message));try{await loadSK()}catch(_){}}
+  renderSKAdmin();
+}
+const userErr=m=>Object.assign(new Error(m),{user:true});
+const lines=v=>String(v||"").split("\n").map(x=>x.trim()).filter(Boolean);
+const SQF=[
+ {k:"tipo",l:"Tipo de pregunta",t:"select",opts:[["opcion","Pregunta con opciones (elegir)"],["texto","Pregunta para escribir texto"]]},
+ {k:"es",l:"Pregunta (castellano)",t:"area",req:1},
+ {k:"eu",l:"Pregunta (euskera)",t:"area",req:1},
+ {k:"opts_es",l:"Opciones (castellano)",t:"area",h:"Una opción por línea. Solo para preguntas con opciones."},
+ {k:"opts_eu",l:"Opciones (euskera)",t:"area",h:"Una opción por línea, en el mismo orden que en castellano."},
+ {k:"multi",l:"Se pueden marcar varias opciones",t:"check"},
+ {k:"req",l:"Pregunta obligatoria",t:"check"}
+];
+function normQ(d){
+  d.opts_es=lines(d.opts_es);d.opts_eu=lines(d.opts_eu);
+  if(d.tipo==="opcion"){
+    if(!d.opts_es.length)d.opts_es=[...d.opts_eu];
+    if(!d.opts_eu.length)d.opts_eu=[...d.opts_es];
+    if(d.opts_es.length<2)throw userErr("Una pregunta con opciones necesita al menos 2 opciones.");
+    if(d.opts_es.length!==d.opts_eu.length)throw userErr("Hay "+d.opts_es.length+" opciones en castellano y "+d.opts_eu.length+" en euskera: deben ser las mismas.");
+  }else{d.opts_es=[];d.opts_eu=[];d.multi=false}
+  return d;
+}
+function renderSKAdmin(){
+  const box=$("#custom");
+  if(!SKC){box.innerHTML='<p class="err">No se pudo leer el formulario. Revisa las reglas de Firestore y recarga la página.</p>';return}
+  const n=SKC.preguntas.length;
+  box.innerHTML=`<div class="bar"><h2>Diagnostiko sakona</h2><button class="btn" data-k="sk:add">+ Añadir pregunta</button></div>
+  <p class="muted">Este es el formulario que verá quien termine el diagnóstico simple y pulse el botón «Diagnostiko sakona». Puedes crear preguntas con opciones y preguntas para escribir texto.</p>
+  <div class="panelbox"><h3>Presentación</h3>
+    <label class="l" for="skTes">Título (castellano)</label><input type="text" id="skTes" value="${esc(SKC.titulo_es)}" placeholder="Diagnóstico en profundidad">
+    <label class="l" for="skTeu">Título (euskera)</label><input type="text" id="skTeu" value="${esc(SKC.titulo_eu)}" placeholder="Diagnostiko sakona">
+    <label class="l" for="skIes">Introducción (castellano)</label><textarea id="skIes" class="skt" rows="2">${esc(SKC.intro_es)}</textarea>
+    <label class="l" for="skIeu">Introducción (euskera)</label><textarea id="skIeu" class="skt" rows="2">${esc(SKC.intro_eu)}</textarea>
+    <div style="margin-top:10px"><button class="btn sm" data-k="sk:head">Guardar presentación</button></div></div>
+  <div class="panelbox"><h3>Respuestas recibidas</h3>
+    <p style="margin:0 0 8px"><b>${SKN===null?"?":SKN}</b> formulario(s) completado(s).</p>
+    <button class="btn ghost sm" disabled title="Próximo paso">Exportar a Excel</button> <span class="muted">(lo haremos en el siguiente paso)</span></div>
+  <h3>Preguntas (${n})</h3>`+
+  (n?SKC.preguntas.map((q,i)=>`<div class="item"><div class="info"><b>${i+1}. ${esc(q.es||q.eu)}</b><span class="muted">${q.tipo==="opcion"?"Con opciones"+(q.multi?" (varias)":"")+" · "+(q.opts_es||[]).length+" opciones":"Para escribir texto"}${q.req?" · obligatoria":""}</span></div>
+   <div class="acts"><button class="btn ghost sm icon" data-k="sk:up" data-ai="${i}" ${i===0?"disabled":""}>↑</button><button class="btn ghost sm icon" data-k="sk:dn" data-ai="${i}" ${i===n-1?"disabled":""}>↓</button><button class="btn ghost sm" data-k="sk:edit" data-ai="${i}">Editar</button><button class="btn ghost danger sm" data-k="sk:del" data-ai="${i}">Eliminar</button></div></div>`).join(""):'<p class="muted">Todavía no hay preguntas. Mientras no crees ninguna, la web muestra «en construcción».</p>');
+}
+async function skAct(k,i){
+  if(k==="add")return openGeneric("Añadir pregunta",SQF,{tipo:"opcion",req:true},async d=>{
+    normQ(d);await persistSK(()=>{SKC.preguntas.push({id:"q"+(SKC.next++),tipo:d.tipo,es:d.es,eu:d.eu,opts_es:d.opts_es,opts_eu:d.opts_eu,multi:!!d.multi,req:!!d.req})})});
+  if(k==="edit"){const q=SKC.preguntas[i];
+    return openGeneric("Editar pregunta",SQF,{tipo:q.tipo,es:q.es,eu:q.eu,opts_es:(q.opts_es||[]).join("\n"),opts_eu:(q.opts_eu||[]).join("\n"),multi:q.multi,req:q.req},async d=>{
+      normQ(d);await persistSK(()=>Object.assign(q,{tipo:d.tipo,es:d.es,eu:d.eu,opts_es:d.opts_es,opts_eu:d.opts_eu,multi:!!d.multi,req:!!d.req}))})}
+  if(k==="up")return persistSK(()=>swap(SKC.preguntas,i,i-1));
+  if(k==="dn")return persistSK(()=>swap(SKC.preguntas,i,i+1));
+  if(k==="del"){const q=SKC.preguntas[i];
+    return confirmDlg(`<h3>¿Seguro que quieres eliminar esta pregunta?</h3><p>«${esc(q.es||q.eu)}»</p><p>Las respuestas que ya se hayan recibido no se borran. Esta acción no se puede deshacer.</p>`,async()=>{SKC.preguntas.splice(i,1);await saveSK();toast("Eliminada");renderSKAdmin()})}
+  if(k==="head")return persistSK(()=>{Object.assign(SKC,{titulo_es:$("#skTes").value.trim(),titulo_eu:$("#skTeu").value.trim(),intro_es:$("#skIes").value.trim(),intro_eu:$("#skIeu").value.trim()})});
+}
+
 $("#custom").addEventListener("click",e=>{
   const b=e.target.closest("[data-k]");if(!b||b.disabled)return;
   const [v,k]=b.dataset.k.split(":"),ai=+b.dataset.ai,si=b.dataset.si===undefined?-1:+b.dataset.si;
-  (v==="esp"?espAct:dqAct)(k,ai,si);
+  (v==="esp"?espAct:v==="sk"?skAct:dqAct)(k,ai,si);
 });
 
 /* ===== Confirmación de borrado ===== */
