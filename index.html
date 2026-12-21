@@ -102,7 +102,7 @@
 
 <script type="module">
 import {initializeApp} from "https://www.gstatic.com/firebasejs/10.12.2/firebase-app.js";
-import {getFirestore,collection,onSnapshot,doc,addDoc,serverTimestamp} from "https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js";
+import {getFirestore,collection,onSnapshot,doc} from "https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js";
 
 /* ===== 1) PEGA AQUÍ TU CONFIGURACIÓN DE FIREBASE (Configuración del proyecto > Tus apps > Web) ===== */
 const firebaseConfig = {
@@ -135,8 +135,8 @@ const DEFAULT_ESP=[
 ].map(a=>({...a,col:["#2563eb","#0d9488","#e11d48","#f59e0b","#7c3aed"][a.id-1],shape:a.id,next:a.subs.length+1,subs:a.subs.map((x,i)=>({id:a.id+"-"+(i+1),eu:x[0],es:x[1]}))}));
 let AMBITS=DEFAULT_ESP;
 const T={
- eu:{site:"Kulturartekotasuna",title:"Kulturartekotasuna",intro:"Ikastetxeetan kulturartekotasuna eta arrazakeriaren aurkako hezkuntza lantzeko baliabideak, diagnostikoa eta elkarteak.",materials:"Materialak",diag:"Diagnostikoa",ambitsH:"Esparruak",assocH:"Elkarteak",back:"← Hasiera",th1:"Materiala",th2:"Esparrua",th3:"Kultura",th4:"Laburpena",searchA:"Bilatu izena, deskribapena edo etiketa...",searchM:"Bilatu materialak...",allA:"Esparru guztiak",allC:"Kultura guztiak",allCtag:"Kultura guztiak",none:"Ez da emaitzarik aurkitu.",loading:"Kargatzen...",soon:"Atal hau laster garatuko da.",th5:"Azpiesparrua",th6:"Elkartea",deep:"Diagnostiko sakona",building:"Atal hau eraikitzen ari gara. Laster izango da eskuragarri.",skSend:"Bidali",skNext:"Hurrengoa →",skStep:"Atala",skReq:"Bete beharrezko galderak (*).",skThanks:"Eskerrik asko!",skThanksTxt:"Zure erantzunak jaso ditugu.",skErr:"Ezin izan dira erantzunak bidali. Saiatu berriro.",skMulti:"Hainbat aukera aukera ditzakezu.",skPh:"Idatzi hemen zure erantzuna...",newsH:"Albisteak",noNews:"Oraindik ez dago albisterik.",newer:"← Berriagoak",older:"Zaharragoak →",scrollHint:"Egin lerro alboetara taula osoa ikusteko →",whole:"esparru osoa",subsT:"Azpiesparruak",empty2:"Oraindik ez dago ezer atal honetan.",question:"Galdera",prev:"← Aurrekoa",resultH:"Zure emaitza",recoH:"Hemendik hasteko proposamenak",byAmb:"Esparruen egoera",gap:"Garapen maila",scale:"0 % = garapen txikiena · 100 % = gehienezko garapena",restart:"Berriz hasi",allGood:"Oso ondo! Zure erantzunen arabera ez dago lehentasunezko beharrik. Behean esparruen egoera ikus dezakezu.",prio:"Lehentasunezkoa",reinf:"Indartu",err:"Ezin izan dira datuak kargatu. Saiatu berriro geroago.",foot:"",fict:"Fikziozkoa",contact:"Kontaktua",scope:"Lantzen duen esparrua",cult:"Espezializazio kulturala",web:"Webgunea",close:"Itxi",lang:"Castellano",diagTxt:"Erantzun galdera hauei eta ikastetxeak landu beharreko azpiesparruak proposatuko dizkizugu.",autoeval:"Irakasle autoebaluazioa"},
- es:{site:"Kulturartekotasuna",title:"Kulturartekotasuna",intro:"Recursos, diagnóstico y asociaciones para trabajar la interculturalidad y la educación antirracista en los centros educativos.",materials:"Materiales",diag:"Diagnóstico",ambitsH:"Ámbitos",assocH:"Asociaciones",back:"← Inicio",th1:"Material",th2:"Ámbito",th3:"Cultura",th4:"Resumen",searchA:"Busca por nombre, descripción o etiqueta...",searchM:"Buscar materiales...",allA:"Todos los ámbitos",allC:"Todas las culturas",allCtag:"Todas las culturas",none:"No se han encontrado resultados.",loading:"Cargando...",soon:"Esta sección se desarrollará próximamente.",th5:"Subámbito",th6:"Asociación",deep:"Diagnóstico profundo",building:"Esta sección está en construcción. Estará disponible pronto.",skSend:"Enviar",skNext:"Siguiente →",skStep:"Sección",skReq:"Responde las preguntas obligatorias (*).",skThanks:"¡Muchas gracias!",skThanksTxt:"Hemos recibido tus respuestas.",skErr:"No se han podido enviar las respuestas. Inténtalo de nuevo.",skMulti:"Puedes marcar varias opciones.",skPh:"Escribe aquí tu respuesta...",newsH:"Noticias",noNews:"Todavía no hay noticias.",newer:"← Más recientes",older:"Anteriores →",scrollHint:"Desliza la tabla hacia los lados para verla completa →",whole:"todo el ámbito",subsT:"Subámbitos",empty2:"Todavía no hay nada en este apartado.",question:"Pregunta",prev:"← Anterior",resultH:"Tu resultado",recoH:"Propuestas para empezar",byAmb:"Situación por ámbitos",gap:"Nivel de desarrollo",scale:"0 % = menor desarrollo · 100 % = máximo desarrollo",restart:"Empezar de nuevo",allGood:"¡Muy bien! Según tus respuestas no hay necesidades prioritarias. Abajo puedes ver la situación por ámbitos.",prio:"Prioritario",reinf:"Reforzar",err:"No se han podido cargar los datos. Inténtalo de nuevo más tarde.",foot:"",fict:"Ficticia",contact:"Contacto",scope:"Ámbito que trabaja",cult:"Especialización cultural",web:"Sitio web",close:"Cerrar",lang:"Euskara",diagTxt:"Responde a estas preguntas y te propondremos los subámbitos que el centro debería trabajar.",autoeval:"Autoevaluación del profesorado"}
+ eu:{site:"Kulturartekotasuna",title:"Kulturartekotasuna",intro:"Ikastetxeetan kulturartekotasuna eta arrazakeriaren aurkako hezkuntza lantzeko baliabideak, diagnostikoa eta elkarteak.",materials:"Materialak",diag:"Diagnostikoa",ambitsH:"Esparruak",assocH:"Elkarteak",back:"← Hasiera",th1:"Materiala",th2:"Esparrua",th3:"Kultura",th4:"Laburpena",searchA:"Bilatu izena, deskribapena edo etiketa...",searchM:"Bilatu materialak...",allA:"Esparru guztiak",allC:"Kultura guztiak",allCtag:"Kultura guztiak",none:"Ez da emaitzarik aurkitu.",loading:"Kargatzen...",soon:"Atal hau laster garatuko da.",th5:"Azpiesparrua",th6:"Elkartea",deep:"Diagnostiko sakona",building:"Atal hau eraikitzen ari gara. Laster izango da eskuragarri.",skSend:"Diagnostikoa amaitu",skNext:"Hurrengoa →",skStep:"Atala",pdf:"PDFa deskargatu",goHome:"Hasierara joan",again:"Diagnostiko sakona errepikatu",pdfErr:"Ezin izan da PDFa sortu.",skNone:"Ez dago puntuatutako galderarik emaitzak kalkulatzeko.",answersH:"Zure erantzunak",skReq:"Bete beharrezko galderak (*).",skThanks:"Eskerrik asko!",skThanksTxt:"Zure erantzunak jaso ditugu.",skErr:"Ezin izan dira erantzunak bidali. Saiatu berriro.",skMulti:"Hainbat aukera aukera ditzakezu.",skPh:"Idatzi hemen zure erantzuna...",newsH:"Albisteak",noNews:"Oraindik ez dago albisterik.",newer:"← Berriagoak",older:"Zaharragoak →",scrollHint:"Egin lerro alboetara taula osoa ikusteko →",whole:"esparru osoa",subsT:"Azpiesparruak",empty2:"Oraindik ez dago ezer atal honetan.",question:"Galdera",prev:"← Aurrekoa",resultH:"Zure emaitza",recoH:"Hemendik hasteko proposamenak",byAmb:"Esparruen egoera",gap:"Garapen maila",scale:"0 % = garapen txikiena · 100 % = gehienezko garapena",restart:"Berriz hasi",allGood:"Oso ondo! Zure erantzunen arabera ez dago lehentasunezko beharrik. Behean esparruen egoera ikus dezakezu.",prio:"Lehentasunezkoa",reinf:"Indartu",err:"Ezin izan dira datuak kargatu. Saiatu berriro geroago.",foot:"",fict:"Fikziozkoa",contact:"Kontaktua",scope:"Lantzen duen esparrua",cult:"Espezializazio kulturala",web:"Webgunea",close:"Itxi",lang:"Castellano",diagTxt:"Erantzun galdera hauei eta ikastetxeak landu beharreko azpiesparruak proposatuko dizkizugu.",autoeval:"Irakasle autoebaluazioa"},
+ es:{site:"Kulturartekotasuna",title:"Kulturartekotasuna",intro:"Recursos, diagnóstico y asociaciones para trabajar la interculturalidad y la educación antirracista en los centros educativos.",materials:"Materiales",diag:"Diagnóstico",ambitsH:"Ámbitos",assocH:"Asociaciones",back:"← Inicio",th1:"Material",th2:"Ámbito",th3:"Cultura",th4:"Resumen",searchA:"Busca por nombre, descripción o etiqueta...",searchM:"Buscar materiales...",allA:"Todos los ámbitos",allC:"Todas las culturas",allCtag:"Todas las culturas",none:"No se han encontrado resultados.",loading:"Cargando...",soon:"Esta sección se desarrollará próximamente.",th5:"Subámbito",th6:"Asociación",deep:"Diagnóstico profundo",building:"Esta sección está en construcción. Estará disponible pronto.",skSend:"Acabar diagnóstico",skNext:"Siguiente →",skStep:"Sección",pdf:"Descargar PDF",goHome:"Ir al inicio",again:"Repetir el diagnóstico en profundidad",pdfErr:"No se ha podido crear el PDF.",skNone:"No hay preguntas puntuadas para calcular resultados.",answersH:"Tus respuestas",skReq:"Responde las preguntas obligatorias (*).",skThanks:"¡Muchas gracias!",skThanksTxt:"Hemos recibido tus respuestas.",skErr:"No se han podido enviar las respuestas. Inténtalo de nuevo.",skMulti:"Puedes marcar varias opciones.",skPh:"Escribe aquí tu respuesta...",newsH:"Noticias",noNews:"Todavía no hay noticias.",newer:"← Más recientes",older:"Anteriores →",scrollHint:"Desliza la tabla hacia los lados para verla completa →",whole:"todo el ámbito",subsT:"Subámbitos",empty2:"Todavía no hay nada en este apartado.",question:"Pregunta",prev:"← Anterior",resultH:"Tu resultado",recoH:"Propuestas para empezar",byAmb:"Situación por ámbitos",gap:"Nivel de desarrollo",scale:"0 % = menor desarrollo · 100 % = máximo desarrollo",restart:"Empezar de nuevo",allGood:"¡Muy bien! Según tus respuestas no hay necesidades prioritarias. Abajo puedes ver la situación por ámbitos.",prio:"Prioritario",reinf:"Reforzar",err:"No se han podido cargar los datos. Inténtalo de nuevo más tarde.",foot:"",fict:"Ficticia",contact:"Contacto",scope:"Ámbito que trabaja",cult:"Especialización cultural",web:"Sitio web",close:"Cerrar",lang:"Euskara",diagTxt:"Responde a estas preguntas y te propondremos los subámbitos que el centro debería trabajar.",autoeval:"Autoevaluación del profesorado"}
 };
 
 /* ===== 3) Estado y utilidades ===== */
@@ -188,7 +188,6 @@ function load(){
       const d=s.exists()?s.data().ambitos:null;
       AMBITS=d&&d.length?d:DEFAULT_ESP;renderAll();route();
     },()=>{});
-    DBREF=db;
     // Formulario del diagnóstico en profundidad (creado desde el admin)
     onSnapshot(doc(db,"config","sakona"),s=>{SK=s.exists()?s.data():{preguntas:[]};renderSK()},()=>{});
     // Preguntas y opciones del cuestionario, y receptor de resultados (Apps Script)
@@ -365,7 +364,7 @@ function renderNews(){
   if(NEWS.length>PER){$("#nNew").onclick=()=>{newsPage--;renderNews()};$("#nOld").onclick=()=>{newsPage++;renderNews()}}
 }
 /* ===== Diagnostiko sakona: formulario por secciones creado desde el admin ===== */
-let SK={secciones:[]},skAns={},skSec=0,skDone=false,skBusy=false,skMiss=false,skFail=false,DBREF=null;
+let SK={secciones:[]},skAns={},skSec=0,skDone=false,skMiss=false,skPdfErr=false;
 const skp=(o,k)=>o[k+"_"+L]||o[k+"_eu"]||o[k+"_es"]||"";
 const skq=q=>q[L]||q.eu||q.es||"";
 const skOpts=q=>{const a=q["opts_"+L];return a&&a.length?a:(q.opts_eu&&q.opts_eu.length?q.opts_eu:(q.opts_es||[]))};
@@ -378,6 +377,13 @@ const skHas=q=>{
   if(q.tipo==="datos")return (v||[]).some(x=>String(x||"").trim());
   return String(v||"").trim().length>0;
 };
+// Texto legible de la respuesta a una pregunta (en el idioma actual)
+function skAnswerText(q){
+  const v=skAns[q.id];
+  if(q.tipo==="opcion"){const o=skOpts(q);return (v||[]).map(i=>o[i]).filter(Boolean).join("; ")}
+  if(q.tipo==="datos")return Array.from({length:q.n||3},(_,i)=>String((v||[])[i]||"").trim()?`${i+1}- ${String(v[i]).trim()}`:"").filter(Boolean).join(" | ");
+  return String(v||"").trim();
+}
 function skBlock(q,num){
   if(q.tipo==="info")return`<div class="skinfo">${esc(skq(q))}</div>`;
   const miss=skMiss&&q.req&&!skHas(q),id=esc(q.id);
@@ -388,11 +394,143 @@ function skBlock(q,num){
   else body=`<textarea class="skt" data-q="${id}" rows="4" maxlength="3000" placeholder="${esc(t("skPh"))}">${esc(skAns[q.id]||"")}</textarea>`;
   return`<div class="skq${miss?" miss":""}"><h3>${num}. ${esc(skq(q))}${q.req?" *":""}</h3>${body}</div>`;
 }
+
+/* --- Puntuación: cada pregunta con opciones se relaciona con un subámbito y cada opción tiene su puntuación --- */
+function skCalc(){
+  const bySub={},byAmb={};
+  skSecs().forEach(sc=>sc.preguntas.forEach(q=>{
+    if(q.tipo!=="opcion"||!q.sub||!(q.pts||[]).length||!subName(q.sub))return;
+    const pts=q.pts.map(Number),sel=skAns[q.id]||[];
+    let min,max;
+    if(q.multi){min=pts.filter(x=>x<0).reduce((a,b)=>a+b,0);max=pts.filter(x=>x>0).reduce((a,b)=>a+b,0)}
+    else{min=Math.min(...pts);max=Math.max(...pts)}
+    if(!(max>min))return;
+    const e=sel.length?Math.min(max-min,Math.max(0,sel.reduce((n,i)=>n+(pts[i]||0),0)-min)):0;
+    for(const [o,k] of [[bySub,q.sub],[byAmb,subAmb(q.sub)]]){const r=o[k]||(o[k]={e:0,t:0});r.e+=e;r.t+=max-min}
+  }));
+  const pc=r=>r&&r.t>0?Math.round(r.e/r.t*100):null;
+  const amb=AMBITS.map(a=>({a,p:pc(byAmb[a.id])}));
+  const subs=Object.entries(bySub).map(([id,r])=>({id,p:pc(r)})).filter(x=>x.p!==null);
+  const ranked=subs.filter(x=>x.p<100).sort((x,y)=>x.p-y.p).slice(0,6);
+  return{amb,subs,ranked,has:subs.length>0};
+}
+
+/* --- Envío al Google Sheets (mediante Apps Script), igual que el diagnóstico simple --- */
+function skSendSheet(R){
+  const url=SK.scriptUrl;if(!url)return;
+  const es=o=>o.es||o.eu||"",cols=[];let n=0;
+  skSecs().forEach(sc=>sc.preguntas.forEach(q=>{
+    if(q.tipo==="info")return;
+    n++;
+    const head="Pregunta "+n+" · "+es(q).replace(/\s+/g," ").slice(0,80),v=skAns[q.id];
+    if(q.tipo==="opcion"){const sel=v||[],pts=(q.pts||[]).map(Number);cols.push({cabecera:head,valor:!sel.length?"":pts.length?sel.reduce((a,i)=>a+(pts[i]||0),0):sel.map(i=>(q.opts_es||[])[i]||"").join("; ")})}
+    else if(q.tipo==="datos"){for(let i=0;i<(q.n||3);i++)cols.push({cabecera:head+" (hueco "+(i+1)+")",valor:String((v||[])[i]||"").trim().slice(0,500)})}
+    else cols.push({cabecera:head,valor:String(v||"").trim().slice(0,3000)});
+  }));
+  const payload={fecha:new Date().toISOString(),idioma:L,
+    ambitos:R.amb.map(x=>({nombre:es(x.a),porcentaje:x.p})),
+    propuestas:R.ranked.map(x=>subNameL(x.id,"es")+" · "+(x.p<=33?"prioritario":"reforzar")),
+    columnas:cols};
+  fetch(url,{method:"POST",mode:"no-cors",headers:{"Content-Type":"text/plain;charset=utf-8"},body:JSON.stringify(payload)}).catch(e=>console.warn("No se pudo enviar el diagnóstico profundo",e));
+}
+
+/* --- PDF (se genera en el navegador, sin librerías) --- */
+function pdfDoc(){
+  const W=595,H=842,M=48,CW=W-2*M,pages=[];let cur,y;
+  const cv=document.createElement("canvas").getContext("2d");
+  const MAP={"–":150,"—":151,"•":149,"‘":145,"’":146,"“":147,"”":148,"€":128,"…":133,"→":45};
+  const enc=s=>[...String(s).replace(/[\r\n\t]+/g," ")].map(ch=>{const c=ch.codePointAt(0),b=MAP[ch]!==undefined?MAP[ch]:(c<256&&!(c>=127&&c<=159)?c:63),r=String.fromCharCode(b);return r==="\\"||r==="("||r===")"?"\\"+r:r}).join("");
+  const wid=(s,sz,b)=>{cv.font=(b?"bold ":"")+sz+"px Helvetica,Arial,sans-serif";return cv.measureText(s).width};
+  const rgb=h=>[1,3,5].map(i=>(parseInt(h.slice(i,i+2),16)/255).toFixed(3)).join(" ");
+  const page=()=>{cur=[];pages.push(cur);y=H-M};
+  const wrap=(s,sz,b,w)=>{const out=[];String(s).split("\n").forEach(par=>{let line="";par.split(/\s+/).filter(Boolean).forEach(word=>{
+    const tt=line?line+" "+word:word;if(wid(tt,sz,b)<=w){line=tt;return}
+    if(line){out.push(line);line=""}
+    while(wid(word,sz,b)>w&&word.length>1){let k=word.length;while(k>1&&wid(word.slice(0,k),sz,b)>w)k--;out.push(word.slice(0,k));word=word.slice(k)}
+    line=word});out.push(line)});return out};
+  const at=(s,x,yy,sz,b,c)=>cur.push(`BT /${b?"F2":"F1"} ${sz} Tf ${rgb(c)} rg ${x.toFixed(1)} ${yy.toFixed(1)} Td (${enc(s)}) Tj ET`);
+  page();
+  const api={
+    ensure:h=>{if(y-h<M+24)page()},
+    gap:n=>{y-=n},
+    text(s,{sz=11,b=false,c="#141b34",x=M,w=CW,gap=4}={}){wrap(s,sz,b,w).forEach(l=>{api.ensure(sz*1.4);y-=sz*1.3;at(l,x,y,sz,b,c)});y-=gap},
+    rect(x,top,w,h,c){cur.push(`${rgb(c)} rg ${x.toFixed(1)} ${(top-h).toFixed(1)} ${w.toFixed(1)} ${h.toFixed(1)} re f`)},
+    bar(label,pct,col){
+      api.ensure(34);const top=y;
+      api.text(label,{sz:11,b:true,w:225,gap:0});const after=y;
+      api.rect(290,top-7,190,9,"#eceefa");if(pct!==null&&pct>0)api.rect(290,top-7,190*pct/100,9,col);
+      at(pct===null?"-":pct+"%",492,top-14.3,11,true,"#141b34");
+      y=Math.min(after,top-18)-8;
+    },
+    blob(foot){
+      const n=pages.length;
+      pages.forEach((p,i)=>{cur=p;at(foot,M,26,8,false,"#5b6380");const pn=(i+1)+" / "+n;at(pn,W-M-wid(pn,8,false),26,8,false,"#5b6380")});
+      const objs=["","<< /Type /Catalog /Pages 2 0 R >>",`<< /Type /Pages /Kids [${pages.map((_,i)=>(5+2*i)+" 0 R").join(" ")}] /Count ${n} >>`,
+        "<< /Type /Font /Subtype /Type1 /BaseFont /Helvetica /Encoding /WinAnsiEncoding >>","<< /Type /Font /Subtype /Type1 /BaseFont /Helvetica-Bold /Encoding /WinAnsiEncoding >>"];
+      pages.forEach((p,i)=>{const cs=p.join("\n");objs.push(`<< /Type /Page /Parent 2 0 R /MediaBox [0 0 ${W} ${H}] /Resources << /Font << /F1 3 0 R /F2 4 0 R >> >> /Contents ${6+2*i} 0 R >>`);objs.push(`<< /Length ${cs.length} >>\nstream\n${cs}\nendstream`)});
+      let out="%PDF-1.4\n";const off=[];
+      for(let i=1;i<objs.length;i++){off[i]=out.length;out+=`${i} 0 obj\n${objs[i]}\nendobj\n`}
+      const xr=out.length;
+      out+=`xref\n0 ${objs.length}\n0000000000 65535 f \n`+off.slice(1).map(o=>String(o).padStart(10,"0")+" 00000 n \n").join("")+`trailer\n<< /Size ${objs.length} /Root 1 0 R >>\nstartxref\n${xr}\n%%EOF`;
+      return new Blob([Uint8Array.from(out,c=>c.charCodeAt(0))],{type:"application/pdf"});
+    }
+  };
+  return api;
+}
+function skPdf(){
+  try{
+    const R=skCalc(),P=pdfDoc(),secs=skSecs();
+    P.text(skp(SK,"titulo")||t("deep"),{sz:20,b:true,gap:2});
+    P.text((d=>String(d.getDate()).padStart(2,"0")+"/"+String(d.getMonth()+1).padStart(2,"0")+"/"+d.getFullYear())(new Date()),{sz:10,c:"#5b6380",gap:14});
+    if(R.has){
+      P.text(t("resultH"),{sz:15,b:true,gap:6});
+      P.text(t("byAmb")+" ("+t("gap")+")",{sz:12,b:true,gap:2});
+      P.text(t("scale"),{sz:9,c:"#5b6380",gap:8});
+      R.amb.forEach(x=>P.bar(x.a[L]||x.a.eu||x.a.es,x.p,x.a.col));
+      P.gap(8);
+      P.text(t("recoH"),{sz:12,b:true,gap:6});
+      if(!R.ranked.length)P.text(t("allGood"),{sz:11,gap:6});
+      R.ranked.forEach(x=>{const a=A(subAmb(x.id));P.ensure(30);P.text(subPos(x.id)+"  "+subName(x.id),{sz:11,b:true,gap:0,x:62,w:485});P.text((a[L]||a.eu)+" · "+(x.p<=33?t("prio"):t("reinf"))+" · "+x.p+"%",{sz:9.5,c:"#5b6380",gap:6,x:62,w:485})});
+      P.gap(10);
+    }else P.text(t("skNone"),{sz:11,gap:10});
+    P.text(t("answersH"),{sz:15,b:true,gap:6});
+    let n=0;
+    secs.forEach(sc=>{
+      const title=sc[L]||sc.eu||sc.es||"";
+      if(title)P.text(title,{sz:12,b:true,c:"#2b2d8f",gap:4});
+      sc.preguntas.forEach(q=>{
+        if(q.tipo==="info")return;
+        n++;
+        P.text(n+". "+skq(q),{sz:10.5,b:true,gap:1});
+        P.text(skAnswerText(q)||"—",{sz:10.5,c:"#3a4160",gap:7,x:60,w:487});
+      });
+      P.gap(4);
+    });
+    const blob=P.blob("Hezkuntza Saila © 2027 - BiziLab"),a=document.createElement("a");
+    a.href=URL.createObjectURL(blob);a.download="diagnostiko-sakona-"+new Date().toISOString().slice(0,10)+".pdf";
+    document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(a.href),3000);
+    skPdfErr=false;
+  }catch(e){console.error(e);skPdfErr=true}
+  renderSK();
+}
+
 function renderSK(){
   const box=$("#skBox"),secs=skSecs();
   $("#deepTitle").textContent=skp(SK,"titulo")||t("deep");
   if(!secs.length){box.innerHTML=`<p class="muted">${t("building")}</p>`;return}
-  if(skDone){box.innerHTML=`<div class="panelbox"><h2 style="margin-top:0">${t("skThanks")}</h2><p>${t("skThanksTxt")}</p><a class="btn" href="#" style="text-decoration:none;display:inline-block">${esc(t("back").replace("← ",""))}</a></div>`;return}
+  if(skDone){
+    const R=skCalc();
+    box.innerHTML=`<h2 style="margin-top:0">${t("resultH")}</h2>`+
+      (R.has?`<h3>${t("recoH")}</h3>
+      ${R.ranked.length?`<div class="subs" style="margin-top:12px">${R.ranked.map(x=>{const a=A(subAmb(x.id));return`<a class="sub" href="#ambito-${x.id}" style="--c:${a.col}"><i>${subPos(x.id)}</i>${esc(subName(x.id))}<small>${esc(a[L])} · ${x.p<=33?t("prio"):t("reinf")} · ${x.p}%</small></a>`}).join("")}</div>`:`<p>${t("allGood")}</p>`}
+      <h3 style="margin-top:32px">${t("byAmb")} <span class="muted" style="font-size:.85rem;font-weight:400">(${t("gap")})</span></h3>
+      <p class="muted" style="font-size:.85rem;margin:-4px 0 8px">${t("scale")}</p>
+      ${R.amb.map(x=>`<a class="bar2" href="#ambito-${x.a.id}" style="--c:${x.a.col}"><span>${esc(x.a[L]||x.a.eu||x.a.es)}</span><div class="meter"><i style="width:${x.p||0}%"></i></div><b>${x.p===null?"–":x.p+"%"}</b></a>`).join("")}`
+      :`<p class="muted">${t("skNone")}</p>`)+
+      `${skPdfErr?`<p class="err">${t("pdfErr")}</p>`:""}
+      <div class="skres-actions"><button class="btn" id="skPdf">${t("pdf")}</button><a class="btn ghost" href="#" style="text-decoration:none;display:inline-block">${t("goHome")}</a><button class="btn ghost" id="skAgain">${t("again")}</button></div>`;
+    return;
+  }
   skSec=Math.min(skSec,secs.length-1);
   const sec=secs[skSec],last=skSec===secs.length-1,title=sec[L]||sec.eu||sec.es||"";
   let num=0;
@@ -401,32 +539,16 @@ function renderSK(){
     (skSec===0&&skp(SK,"intro")?`<p class="muted" style="max-width:42em">${esc(skp(SK,"intro"))}</p>`:"")+
     (title?`<h2 style="margin:12px 0 4px">${esc(title)}</h2>`:"")+
     sec.preguntas.map(q=>skBlock(q,q.tipo==="info"?0:++num)).join("")+
-    `${skMiss?`<p class="err">${t("skReq")}</p>`:""}${skFail?`<p class="err">${t("skErr")}</p>`:""}
-    <div class="sknav">${skSec>0?`<button class="btn ghost" id="skPrev">${t("prev")}</button>`:"<span></span>"}<button class="btn" id="skNext" style="padding:12px 30px" ${skBusy?"disabled":""}>${last?t("skSend"):t("skNext")}</button></div>`;
+    `${skMiss?`<p class="err">${t("skReq")}</p>`:""}
+    <div class="sknav">${skSec>0?`<button class="btn ghost" id="skPrev">${t("prev")}</button>`:"<span></span>"}<button class="btn" id="skNext" style="padding:12px 30px">${last?t("skSend"):t("skNext")}</button></div>`;
 }
-function skGo(d){skSec+=d;skMiss=false;skFail=false;renderSK();scrollTo({top:0,behavior:"smooth"})}
-async function skNext(){
-  if(skBusy)return;
+function skGo(d){skSec+=d;skMiss=false;renderSK();scrollTo({top:0,behavior:"smooth"})}
+function skNext(){
   const secs=skSecs(),sec=secs[skSec];
-  if(sec.preguntas.some(q=>q.req&&!skHas(q))){skMiss=true;skFail=false;renderSK();const m=document.querySelector(".skq.miss");if(m)m.scrollIntoView({behavior:"smooth",block:"center"});return}
+  if(sec.preguntas.some(q=>q.req&&!skHas(q))){skMiss=true;renderSK();const m=document.querySelector(".skq.miss");if(m)m.scrollIntoView({behavior:"smooth",block:"center"});return}
   if(skSec<secs.length-1)return skGo(1);
-  skBusy=true;skMiss=false;skFail=false;renderSK();
-  try{
-    const respuestas=[];
-    secs.forEach(sc=>sc.preguntas.forEach(q=>{
-      if(q.tipo==="info")return;
-      const v=skAns[q.id];let valor,valores;
-      if(q.tipo==="opcion")valor=(v||[]).map(i=>(q.opts_es&&q.opts_es[i])||(q.opts_eu&&q.opts_eu[i])||"").join("; ");
-      else if(q.tipo==="datos"){valores=Array.from({length:q.n||3},(_,i)=>String((v||[])[i]||"").trim().slice(0,500));valor=valores.map((x,i)=>x?`${i+1}- ${x}`:"").filter(Boolean).join(" | ")}
-      else valor=String(v||"").trim().slice(0,3000);
-      const r={id:q.id,seccion:sc.es||sc.eu||"",pregunta:q.es||q.eu||"",tipo:q.tipo,valor};
-      if(valores)r.valores=valores;
-      respuestas.push(r);
-    }));
-    await addDoc(collection(DBREF,"respuestas_sakona"),{fecha:new Date().toISOString(),idioma:L,respuestas,createdAt:serverTimestamp()});
-    skDone=true;
-  }catch(e){console.error(e);skFail=true}
-  skBusy=false;renderSK();scrollTo({top:0});
+  skSendSheet(skCalc());
+  skDone=true;skMiss=false;skPdfErr=false;renderSK();scrollTo({top:0});
 }
 $("#skBox").addEventListener("change",e=>{const i=e.target;if(i.matches('input[name^="sk_"]'))skAns[i.name.slice(3)]=[...document.querySelectorAll(`input[name="${i.name}"]:checked`)].map(x=>+x.value)});
 $("#skBox").addEventListener("input",e=>{
@@ -434,7 +556,12 @@ $("#skBox").addEventListener("input",e=>{
   if(!id)return;
   if(i.dataset.i!==undefined){const a=skAns[id]||[];a[+i.dataset.i]=i.value;skAns[id]=a}else skAns[id]=i.value;
 });
-$("#skBox").addEventListener("click",e=>{if(e.target.closest("#skNext"))skNext();else if(e.target.closest("#skPrev"))skGo(-1)});
+$("#skBox").addEventListener("click",e=>{
+  if(e.target.closest("#skNext"))skNext();
+  else if(e.target.closest("#skPrev"))skGo(-1);
+  else if(e.target.closest("#skPdf"))skPdf();
+  else if(e.target.closest("#skAgain")){skAns={};skSec=0;skDone=false;skMiss=false;skPdfErr=false;renderSK();scrollTo({top:0})}
+});
 function renderAll(){renderStatic();renderAssocs();renderMats();renderAmbitView();renderSubView();renderDiag();renderNews();renderSK()}
 
 /* ===== 6) Eventos ===== */
