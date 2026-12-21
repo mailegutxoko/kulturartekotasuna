@@ -519,18 +519,19 @@ async function dqAct(k,i){
 }
 
 /* ===== Diagnostiko sakona (admin): crear el formulario por secciones ===== */
-let SKC=null,SKN=0;
+let SKC=null,SKSHEET="";
+const DEFAULT_SHEET_SK="https://docs.google.com/spreadsheets/d/1pxcn3bosBiWM7RXqw3vB7H0aYnelHxoWrqN9OX1G1Fg/edit?usp=sharing";
 async function loadSK(){
   const s=await getDoc(doc(db,"config","sakona")),d=s.exists()?s.data():{};
   let secs=d.secciones;
   if(!(secs&&secs.length)&&(d.preguntas||[]).length)secs=[{id:"s1",es:"",eu:"",preguntas:d.preguntas}]; // formulario antiguo sin secciones
-  SKC={titulo_eu:d.titulo_eu||"",titulo_es:d.titulo_es||"",intro_eu:d.intro_eu||"",intro_es:d.intro_es||"",secciones:secs||[],next:d.next||1,nextSec:d.nextSec||1};
+  SKC={titulo_eu:d.titulo_eu||"",titulo_es:d.titulo_es||"",intro_eu:d.intro_eu||"",intro_es:d.intro_es||"",secciones:secs||[],scriptUrl:d.scriptUrl||"",next:d.next||1,nextSec:d.nextSec||1};
   const qs=SKC.secciones.flatMap(x=>x.preguntas||[]);
   SKC.next=Math.max(SKC.next,...qs.map(q=>(+String(q.id).slice(1)||0)+1),1);
   SKC.nextSec=Math.max(SKC.nextSec,...SKC.secciones.map(x=>(+String(x.id).slice(1)||0)+1),1);
-  try{SKN=(await getDocs(collection(db,"respuestas_sakona"))).docs.length}catch(e){console.warn(e);SKN=null}
+  try{const r=await getDoc(doc(db,"adminconfig","sakona"));SKSHEET=r.exists()?(r.data().sheetUrl||""):DEFAULT_SHEET_SK}catch(e){console.warn(e);SKSHEET=DEFAULT_SHEET_SK}
 }
-const saveSK=()=>setDoc(doc(db,"config","sakona"),{titulo_eu:SKC.titulo_eu,titulo_es:SKC.titulo_es,intro_eu:SKC.intro_eu,intro_es:SKC.intro_es,secciones:SKC.secciones,next:SKC.next,nextSec:SKC.nextSec,updatedAt:serverTimestamp()});
+const saveSK=()=>setDoc(doc(db,"config","sakona"),{titulo_eu:SKC.titulo_eu,titulo_es:SKC.titulo_es,intro_eu:SKC.intro_eu,intro_es:SKC.intro_es,secciones:SKC.secciones,scriptUrl:SKC.scriptUrl,next:SKC.next,nextSec:SKC.nextSec,updatedAt:serverTimestamp()});
 async function persistSK(mut){
   try{mut();await saveSK();toast("Guardado")}
   catch(e){console.error(e);toast("Error al guardar: "+(e.code||e.message));try{await loadSK()}catch(_){}}
@@ -540,15 +541,18 @@ const userErr=m=>Object.assign(new Error(m),{user:true});
 const lines=v=>String(v||"").split("\n").map(x=>x.trim()).filter(Boolean);
 const TYPES=[["opcion","Pregunta para elegir opciones"],["texto","Pregunta para escribir texto (respuesta larga)"],["dato","Pregunta para escribir un dato (una frase)"],["datos","Pregunta de datos múltiples (1-, 2-, 3-...)"],["info","Texto informativo (sin respuesta)"]];
 const TSHORT={opcion:"Con opciones",texto:"Texto",dato:"Dato (una frase)",datos:"Datos múltiples",info:"Texto informativo"};
-const VIS={opcion:["opts_es","opts_eu","multi","req"],texto:["req"],dato:["req"],datos:["n","req"],info:[]};
+const VIS={opcion:["sub","opts_es","opts_eu","pts","multi","req"],texto:["req"],dato:["req"],datos:["n","req"],info:[]};
 const SECF=[{k:"es",l:"Título de la sección (castellano)",t:"text",req:1},{k:"eu",l:"Título de la sección (euskera)",t:"text",req:1}];
+const subOpts=()=>[["","— Elige un subámbito —"],...ESP().flatMap(g=>g.subs.map(x=>[x.id,g.es+" › "+x.es]))];
 const sqf=()=>[
  {k:"sec",l:"Sección",t:"select",opts:SKC.secciones.map((x,i)=>[x.id,(i+1)+". "+(x.es||x.eu||"Sin título")])},
  {k:"tipo",l:"Tipo de pregunta",t:"select",opts:TYPES},
  {k:"es",l:"Pregunta o texto (castellano)",t:"area",req:1},
  {k:"eu",l:"Pregunta o texto (euskera)",t:"area",req:1},
+ {k:"sub",l:"Subámbito al que se relaciona",t:"select",opts:subOpts(),h:"Las puntuaciones de esta pregunta sumarán al nivel de desarrollo de este subámbito y de su ámbito."},
  {k:"opts_es",l:"Opciones (castellano)",t:"area",h:"Una opción por línea."},
  {k:"opts_eu",l:"Opciones (euskera)",t:"area",h:"Una opción por línea, en el mismo orden que en castellano."},
+ {k:"pts",l:"Puntuación de cada opción",t:"area",h:"Un número por línea, en el mismo orden que las opciones (por ejemplo 0, 1, 2). Más puntos = más nivel de desarrollo. El máximo y el mínimo de la pregunta se calculan solos."},
  {k:"multi",l:"Se pueden marcar varias opciones",t:"check"},
  {k:"n",l:"Número de huecos",t:"number",h:"De 1 a 20. Se mostrarán como «1-», «2-», «3-»... y quien responda rellena los que quiera."},
  {k:"req",l:"Pregunta obligatoria",t:"check"}
@@ -556,39 +560,48 @@ const sqf=()=>[
 function normQ(d){
   d.n=Math.max(1,Math.min(20,parseInt(d.n)||3));
   d.opts_es=lines(d.opts_es);d.opts_eu=lines(d.opts_eu);
+  d.pts=lines(d.pts).map(x=>Number(x.replace(",",".")));
   if(d.tipo==="opcion"){
+    if(!d.sub)throw userErr("Elige el subámbito al que se relaciona esta pregunta.");
     if(!d.opts_es.length)d.opts_es=[...d.opts_eu];
     if(!d.opts_eu.length)d.opts_eu=[...d.opts_es];
     if(d.opts_es.length<2)throw userErr("Una pregunta con opciones necesita al menos 2 opciones.");
     if(d.opts_es.length!==d.opts_eu.length)throw userErr("Hay "+d.opts_es.length+" opciones en castellano y "+d.opts_eu.length+" en euskera: deben ser las mismas.");
-  }else{d.opts_es=[];d.opts_eu=[];d.multi=false}
+    if(d.pts.some(x=>!isFinite(x)))throw userErr("Las puntuaciones deben ser números (por ejemplo 0, 1, 2 o 1,5), uno por línea.");
+    if(d.pts.length!==d.opts_es.length)throw userErr("Hay "+d.opts_es.length+" opciones y "+d.pts.length+" puntuaciones: debe haber una puntuación por cada opción.");
+  }else{d.opts_es=[];d.opts_eu=[];d.multi=false;d.pts=[];d.sub=""}
   if(d.tipo!=="datos")d.n=0;
   if(d.tipo==="info")d.req=false;
   return d;
 }
-const qObj=(id,d)=>({id,tipo:d.tipo,es:d.es,eu:d.eu,opts_es:d.opts_es,opts_eu:d.opts_eu,multi:!!d.multi,req:!!d.req,n:d.n});
-const qOpen=()=>{const sel=$("#f_tipo"),upd=()=>{const v=VIS[sel.value]||[];["opts_es","opts_eu","multi","n","req"].forEach(k=>$('[data-f="'+k+'"]').classList.toggle("hide",!v.includes(k)))};sel.onchange=upd;upd()};
+const qObj=(id,d)=>({id,tipo:d.tipo,es:d.es,eu:d.eu,opts_es:d.opts_es,opts_eu:d.opts_eu,pts:d.pts,sub:d.sub||"",multi:!!d.multi,req:!!d.req,n:d.n});
+const qOpen=()=>{const sel=$("#f_tipo"),upd=()=>{const v=VIS[sel.value]||[];["sub","opts_es","opts_eu","pts","multi","n","req"].forEach(k=>$('[data-f="'+k+'"]').classList.toggle("hide",!v.includes(k)))};sel.onchange=upd;upd()};
 function renderSKAdmin(){
   const box=$("#custom");
   if(!SKC){box.innerHTML='<p class="err">No se pudo leer el formulario. Revisa las reglas de Firestore y recarga la página.</p>';return}
   const S=SKC.secciones,nq=S.reduce((n,x)=>n+x.preguntas.length,0);
   const mv=(p,i,n,q)=>`<button class="btn ghost sm icon" data-k="sk:up${p}" data-ai="${i}" ${q===undefined?"":`data-si="${q}"`} ${(q===undefined?i:q)===0?"disabled":""} title="Subir">↑</button><button class="btn ghost sm icon" data-k="sk:dn${p}" data-ai="${i}" ${q===undefined?"":`data-si="${q}"`} ${(q===undefined?i:q)===n-1?"disabled":""} title="Bajar">↓</button>`;
   box.innerHTML=`<div class="bar"><h2>Diagnostiko sakona</h2><button class="btn" data-k="sk:adds">+ Añadir sección</button></div>
-  <p class="muted">Formulario que verá quien termine el diagnóstico simple y pulse «Diagnostiko sakona». Se divide en <b>secciones</b>: quien responde ve una sección cada vez y pasa a la siguiente con el botón «Siguiente». Cada sección tiene su título y sus preguntas.</p>
+  <p class="muted">Formulario que verá quien termine el diagnóstico simple y pulse «Diagnostiko sakona». Las preguntas con opciones se relacionan con un subámbito y puntúan cada opción: con ellas se calcula el nivel de desarrollo de cada ámbito. Se divide en <b>secciones</b>: quien responde ve una sección cada vez y pasa a la siguiente con el botón «Siguiente». Cada sección tiene su título y sus preguntas.</p>
   <div class="panelbox"><h3>Presentación</h3>
     <label class="l" for="skTes">Título (castellano)</label><input type="text" id="skTes" value="${esc(SKC.titulo_es)}" placeholder="Diagnóstico en profundidad">
     <label class="l" for="skTeu">Título (euskera)</label><input type="text" id="skTeu" value="${esc(SKC.titulo_eu)}" placeholder="Diagnostiko sakona">
     <label class="l" for="skIes">Introducción (castellano)</label><textarea id="skIes" class="skt" rows="2">${esc(SKC.intro_es)}</textarea>
     <label class="l" for="skIeu">Introducción (euskera)</label><textarea id="skIeu" class="skt" rows="2">${esc(SKC.intro_eu)}</textarea>
     <div style="margin-top:10px"><button class="btn sm" data-k="sk:head">Guardar presentación</button></div></div>
-  <div class="panelbox"><h3>Respuestas recibidas</h3>
-    <p style="margin:0 0 8px"><b>${SKN===null?"?":SKN}</b> formulario(s) completado(s).</p>
-    <button class="btn ghost sm" disabled title="Próximo paso">Exportar a Excel</button> <span class="muted">(lo haremos en el siguiente paso)</span></div>
+  <div class="panelbox"><h3>Resultados en Google Sheets</h3>
+    <label class="l" for="skSh">Enlace del documento (solo lo ves tú)</label>
+    <input type="url" id="skSh" value="${esc(SKSHEET)}" placeholder="https://docs.google.com/spreadsheets/d/...">
+    ${SKSHEET?`<a href="${esc(SKSHEET)}" target="_blank" rel="noopener">Abrir el documento</a>`:""}
+    <label class="l" for="skSc" style="margin-top:12px">Dirección del receptor (Apps Script)</label>
+    <input type="url" id="skSc" value="${esc(SKC.scriptUrl)}" placeholder="https://script.google.com/macros/s/.../exec">
+    <div class="hint">Cuando alguien acaba el diagnóstico en profundidad, los resultados se envían a esta dirección y el script añade una fila al documento. No se guarda nada en Firebase. Las instrucciones están en el archivo apps-script-sakona.gs.</div>
+    <div style="margin-top:10px"><button class="btn sm" data-k="sk:links">Guardar enlaces</button></div></div>
   <h3>Secciones (${S.length}) y preguntas (${nq})</h3>`+
   (S.length?S.map((sec,si)=>`<div class="amb" style="--c:var(--pri)">
     <div class="amb-h"><div class="info"><b>Sección ${si+1}: ${esc(sec.es||sec.eu||"(sin título)")} <span class="muted">/ ${esc(sec.eu||"")}</span></b><br><span class="muted">${sec.preguntas.length} pregunta(s)</span></div>
       <div class="acts">${mv("s",si,S.length)}<button class="btn ghost sm" data-k="sk:edits" data-ai="${si}">Editar</button><button class="btn ghost danger sm" data-k="sk:dels" data-ai="${si}">Eliminar</button></div></div>
-    ${sec.preguntas.map((q,qi)=>`<div class="item sm"><div class="info"><b>${qi+1}. ${esc(q.es||q.eu)}</b> <span class="muted">${TSHORT[q.tipo]||q.tipo}${q.tipo==="datos"?" ("+q.n+" huecos)":""}${q.tipo==="opcion"?" · "+(q.opts_es||[]).length+" opciones"+(q.multi?" (varias)":""):""}${q.req?" · obligatoria":""}</span></div>
+    ${sec.preguntas.map((q,qi)=>`<div class="item sm"><div class="info"><b>${qi+1}. ${esc(q.es||q.eu)}</b> <span class="muted">${TSHORT[q.tipo]||q.tipo}${q.tipo==="datos"?" ("+q.n+" huecos)":""}${q.tipo==="opcion"?" · "+(q.opts_es||[]).length+" opciones"+(q.multi?" (varias)":"")+" · "+(subNameEs(q.sub)?esc(subNameEs(q.sub)):"⚠ sin subámbito")+" · puntos: "+((q.pts||[]).length?esc((q.pts||[]).join(" / ")):"⚠ sin puntuar"):""}${q.req?" · obligatoria":""}</span></div>
       <div class="acts">${mv("q",si,sec.preguntas.length,qi)}<button class="btn ghost sm" data-k="sk:editq" data-ai="${si}" data-si="${qi}">Editar</button><button class="btn ghost danger sm" data-k="sk:delq" data-ai="${si}" data-si="${qi}">Eliminar</button></div></div>`).join("")}
     <button class="btn ghost sm" style="margin-top:12px" data-k="sk:addq" data-ai="${si}">+ Añadir pregunta</button></div>`).join(""):'<p class="muted">Todavía no hay secciones. Crea la primera con «+ Añadir sección». Mientras no haya ninguna pregunta, la web muestra «en construcción».</p>');
 }
@@ -603,13 +616,20 @@ async function skAct(k,ai,si){
     normQ(d);const id="q"+SKC.next;
     await persistSK(()=>{SKC.next++;S.find(x=>x.id===d.sec).preguntas.push(qObj(id,d))})},qOpen);
   if(k==="editq"){const q=S[ai].preguntas[si];
-    return openGeneric("Editar pregunta",sqf(),{sec:S[ai].id,tipo:q.tipo,es:q.es,eu:q.eu,opts_es:(q.opts_es||[]).join("\n"),opts_eu:(q.opts_eu||[]).join("\n"),multi:q.multi,req:q.req,n:q.n||3},async d=>{
+    return openGeneric("Editar pregunta",sqf(),{sec:S[ai].id,tipo:q.tipo,es:q.es,eu:q.eu,opts_es:(q.opts_es||[]).join("\n"),opts_eu:(q.opts_eu||[]).join("\n"),pts:(q.pts||[]).join("\n"),sub:q.sub||"",multi:q.multi,req:q.req,n:q.n||3},async d=>{
       normQ(d);
       await persistSK(()=>{Object.assign(q,qObj(q.id,d));if(d.sec!==S[ai].id){S[ai].preguntas.splice(si,1);S.find(x=>x.id===d.sec).preguntas.push(q)}})},qOpen)}
   if(k==="upq")return persistSK(()=>swap(S[ai].preguntas,si,si-1));
   if(k==="dnq")return persistSK(()=>swap(S[ai].preguntas,si,si+1));
   if(k==="delq"){const q=S[ai].preguntas[si];
     return confirmDlg(`<h3>¿Seguro que quieres eliminar esta pregunta?</h3><p>«${esc(q.es||q.eu)}»</p><p>Las respuestas que ya se hayan recibido no se borran. Esta acción no se puede deshacer.</p>`,async()=>{S[ai].preguntas.splice(si,1);await saveSK();toast("Eliminada");renderSKAdmin()})}
+  if(k==="links"){
+    const sh=$("#skSh").value.trim(),sc=$("#skSc").value.trim();
+    if((sh&&!/^https?:\/\//i.test(sh))||(sc&&!/^https:\/\//i.test(sc)))return toast("Los enlaces deben empezar por https://");
+    try{SKSHEET=sh;SKC.scriptUrl=sc;await setDoc(doc(db,"adminconfig","sakona"),{sheetUrl:sh,updatedAt:serverTimestamp()});await saveSK();toast("Enlaces guardados")}
+    catch(e){console.error(e);toast("Error al guardar: "+(e.code||e.message))}
+    return renderSKAdmin();
+  }
   if(k==="head")return persistSK(()=>{Object.assign(SKC,{titulo_es:$("#skTes").value.trim(),titulo_eu:$("#skTeu").value.trim(),intro_es:$("#skIes").value.trim(),intro_eu:$("#skIeu").value.trim()})});
 }
 
