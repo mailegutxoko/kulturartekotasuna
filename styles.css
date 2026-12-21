@@ -191,3 +191,5 @@ th:first-child{background:var(--soft)}
 .skrow{display:flex;align-items:center;gap:10px;margin:8px 0}
 .skrow span{font-weight:700;min-width:30px;color:var(--mut)}
 .sknav{display:flex;gap:12px;justify-content:space-between;align-items:center;max-width:760px;margin-top:18px}
+
+.skres-actions{display:flex;gap:12px;flex-wrap:wrap;align-items:center;margin-top:30px}
