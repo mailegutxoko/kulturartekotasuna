@@ -525,13 +525,13 @@ async function loadSK(){
   const s=await getDoc(doc(db,"config","sakona")),d=s.exists()?s.data():{};
   let secs=d.secciones;
   if(!(secs&&secs.length)&&(d.preguntas||[]).length)secs=[{id:"s1",es:"",eu:"",preguntas:d.preguntas}]; // formulario antiguo sin secciones
-  SKC={titulo_eu:d.titulo_eu||"",titulo_es:d.titulo_es||"",intro_eu:d.intro_eu||"",intro_es:d.intro_es||"",secciones:secs||[],scriptUrl:d.scriptUrl||"",next:d.next||1,nextSec:d.nextSec||1};
+  SKC={titulo_eu:d.titulo_eu||"",titulo_es:d.titulo_es||"",intro_eu:d.intro_eu||"",intro_es:d.intro_es||"",secciones:secs||[],scriptUrl:d.scriptUrl||"",publicar:d.publicar!==false,next:d.next||1,nextSec:d.nextSec||1};
   const qs=SKC.secciones.flatMap(x=>x.preguntas||[]);
   SKC.next=Math.max(SKC.next,...qs.map(q=>(+String(q.id).slice(1)||0)+1),1);
   SKC.nextSec=Math.max(SKC.nextSec,...SKC.secciones.map(x=>(+String(x.id).slice(1)||0)+1),1);
   try{const r=await getDoc(doc(db,"adminconfig","sakona"));SKSHEET=r.exists()?(r.data().sheetUrl||""):DEFAULT_SHEET_SK}catch(e){console.warn(e);SKSHEET=DEFAULT_SHEET_SK}
 }
-const saveSK=()=>setDoc(doc(db,"config","sakona"),{titulo_eu:SKC.titulo_eu,titulo_es:SKC.titulo_es,intro_eu:SKC.intro_eu,intro_es:SKC.intro_es,secciones:SKC.secciones,scriptUrl:SKC.scriptUrl,next:SKC.next,nextSec:SKC.nextSec,updatedAt:serverTimestamp()});
+const saveSK=()=>setDoc(doc(db,"config","sakona"),{titulo_eu:SKC.titulo_eu,titulo_es:SKC.titulo_es,intro_eu:SKC.intro_eu,intro_es:SKC.intro_es,secciones:SKC.secciones,scriptUrl:SKC.scriptUrl,publicar:SKC.publicar,next:SKC.next,nextSec:SKC.nextSec,updatedAt:serverTimestamp()});
 async function persistSK(mut){
   try{mut();await saveSK();toast("Guardado")}
   catch(e){console.error(e);toast("Error al guardar: "+(e.code||e.message));try{await loadSK()}catch(_){}}
@@ -589,13 +589,16 @@ function renderSKAdmin(){
     <label class="l" for="skIes">Introducción (castellano)</label><textarea id="skIes" class="skt" rows="2">${esc(SKC.intro_es)}</textarea>
     <label class="l" for="skIeu">Introducción (euskera)</label><textarea id="skIeu" class="skt" rows="2">${esc(SKC.intro_eu)}</textarea>
     <div style="margin-top:10px"><button class="btn sm" data-k="sk:head">Guardar presentación</button></div></div>
+  <div class="panelbox"><h3>Publicar resultados</h3>
+    <button class="btn ${SKC.publicar?"":"ghost"}" data-k="sk:pub">Publicar resultados de Diagnostiko sakona: ${SKC.publicar?"ACTIVADO":"DESACTIVADO"}</button>
+    <div class="hint" style="margin-top:8px">${SKC.publicar?"<b>Activado:</b> al terminar el diagnóstico, la persona ve sus resultados al momento y puede descargar el PDF.":"<b>Desactivado:</b> al terminar, se le dice que su diagnóstico se va a analizar y se le pide su email para comunicarle los resultados cuando lo hayas analizado. No ve resultados ni puede descargar el PDF. El email queda en una columna del Excel."} Los datos se envían al Excel en ambos casos.</div></div>
   <div class="panelbox"><h3>Resultados en Google Sheets</h3>
     <label class="l" for="skSh">Enlace del documento (solo lo ves tú)</label>
     <input type="url" id="skSh" value="${esc(SKSHEET)}" placeholder="https://docs.google.com/spreadsheets/d/...">
     ${SKSHEET?`<a href="${esc(SKSHEET)}" target="_blank" rel="noopener">Abrir el documento</a>`:""}
     <label class="l" for="skSc" style="margin-top:12px">Dirección del receptor (Apps Script)</label>
     <input type="url" id="skSc" value="${esc(SKC.scriptUrl)}" placeholder="https://script.google.com/macros/s/.../exec">
-    <div class="hint">Cuando alguien acaba el diagnóstico en profundidad, los resultados se envían a esta dirección y el script añade una fila al documento. No se guarda nada en Firebase. Las instrucciones están en el archivo apps-script-sakona.gs.</div>
+    <div class="hint">Cuando alguien acaba el diagnóstico en profundidad, los resultados se envían a esta dirección y el script añade una fila al documento. No se guarda nada en Firebase. Además, el PDF de cada diagnóstico se guarda en tu Google Drive (carpeta «Diagnostiko sakona PDFak») y su enlace queda en la última columna. Las instrucciones están en el archivo apps-script-sakona.gs.</div>
     <div style="margin-top:10px"><button class="btn sm" data-k="sk:links">Guardar enlaces</button></div></div>
   <h3>Secciones (${S.length}) y preguntas (${nq})</h3>`+
   (S.length?S.map((sec,si)=>`<div class="amb" style="--c:var(--pri)">
@@ -623,6 +626,7 @@ async function skAct(k,ai,si){
   if(k==="dnq")return persistSK(()=>swap(S[ai].preguntas,si,si+1));
   if(k==="delq"){const q=S[ai].preguntas[si];
     return confirmDlg(`<h3>¿Seguro que quieres eliminar esta pregunta?</h3><p>«${esc(q.es||q.eu)}»</p><p>Las respuestas que ya se hayan recibido no se borran. Esta acción no se puede deshacer.</p>`,async()=>{S[ai].preguntas.splice(si,1);await saveSK();toast("Eliminada");renderSKAdmin()})}
+  if(k==="pub")return persistSK(()=>{SKC.publicar=!SKC.publicar});
   if(k==="links"){
     const sh=$("#skSh").value.trim(),sc=$("#skSc").value.trim();
     if((sh&&!/^https?:\/\//i.test(sh))||(sc&&!/^https:\/\//i.test(sc)))return toast("Los enlaces deben empezar por https://");
