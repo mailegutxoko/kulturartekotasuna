@@ -490,7 +490,25 @@ function pdfDoc(){
 }
 function skBuildPdf(){
   const R=skCalc(),P=pdfDoc(),secs=skSecs(),M=P.M;
-  P.text(skp(SK,"titulo")||t("deep"),{sz:26,b:true,gap:8});
+  P.text(skp(SK,"titulo")||t("deep"),{sz:26,b:true,gap:10});
+  // Datos del centro (sección 1: pregunta 2 = nombre, pregunta 3 = código), en la primera hoja
+  const aq1=secs[0]?secs[0].preguntas.filter(q=>q.tipo!=="info"):[];
+  const datos=[aq1[1],aq1[2]].filter(Boolean).map(q=>({lab:skq(q),val:skAnswerText(q)||"—"}));
+  if(datos.length){
+    const pad=16,gapc=18,cw2=(P.CW-2*pad-(datos.length-1)*gapc)/datos.length;
+    const cols=datos.map(d=>({lab:P.wrap(d.lab,8.5,false,cw2),val:P.wrap(d.val,12,true,cw2)}));
+    const h=2*pad+Math.max(...cols.map(c=>c.lab.length*11+4+c.val.length*15));
+    P.ensure(h+12);
+    const top=P.y;
+    P.box(M,top,P.CW,h,12,"#ffffff","#e2e5f1",1.2);
+    cols.forEach((c,j)=>{
+      const x0=M+pad+j*(cw2+gapc);let yy=top-pad-8;
+      c.lab.forEach(l=>{P.at(l,x0,yy,8.5,false,"#5b6380");yy-=11});
+      yy-=4;
+      c.val.forEach(l=>{P.at(l,x0,yy-4,12,true,"#141b34");yy-=15});
+    });
+    P.y=top-h-16;
+  }
   if(R.has){
     P.text(t("resultH"),{sz:16,b:true,gap:8});
     P.text(t("recoH"),{sz:12.5,b:true,gap:8});
